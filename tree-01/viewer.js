@@ -179,9 +179,45 @@
     if(lines.length>maxLines){let last=lines.slice(maxLines-1).join(' ');while(last&&measure(last+'…')>maxWidth)last=last.slice(0,-1);return [...lines.slice(0,maxLines-1),last+'…'];}
     return lines;
   }
+
+  function drawBranchRoutes(layer, branches) {
+    for (const route of branches.routes) {
+      const records = route.relIds.map(id => familyEdges.get(id));
+      const ids = records.map(r => r.relationship_id);
+      const classes = new Set(records.map(r => statusClass(r.status)));
+      const style = classes.size === 1 ? classes.values().next().value : 'mixed';
+      const title = records.length === 1
+        ? relationText(records[0]) + ' · ' + ids[0]
+        : 'Семейная ветвь · ' + records.length + ' связей';
+      const group = svg('g', {class:'edge ' + style, 'data-branch-relations':ids.join(' '), 'aria-label':title});
+      if (ids.length === 1) group.dataset.relId = ids[0];
+      const path = route.points.map(([x,y],index) => (index ? 'L' : 'M') + x + ' ' + y).join(' ');
+      group.append(svg('title', {}, title), svg('path', {d:path,class:'edge-line'}), svg('path', {d:path,class:'edge-hit'}));
+      activate(group, () => {
+        if (ids.length === 1) return selectRelation(ids[0]);
+        state.selectedPerson = state.selectedRelation = state.selectedIdentity = null;
+        markSelection();
+        group.classList.add('selected');
+        const box = setDetails('Связи этой ветви');
+        for (const record of records) {
+          const label = personLabel(record.person_a_id) + (isParent(record) ? ' → ' : ' ↔ ') + personLabel(record.person_b_id);
+          box.append(button(label + ' · ' + record.relationship_id, () => selectRelation(record.relationship_id)), badge(record.status));
+        }
+      });
+      layer.append(group);
+    }
+    for (const joint of branches.junctions)
+      layer.append(svg('circle', {cx:joint.x,cy:joint.y,r:3.5,class:'family-junction'}));
+  }
+
   function renderGraph() {
     const {ids,rels}=relevantRecords();
-    const layout=state.mode==='family' ? {groups:D.working.layout.groups.map(g=>{
+    const familyMode = state.mode === 'family';
+    $('family-layout-control').hidden = !familyMode;
+    const hasFocus = Boolean(state.allowed);
+    $('family-layout-choice').disabled = hasFocus;
+    const branches = familyMode && !hasFocus && $('family-layout-choice').value === 'branches' && D.working.layout.branches;
+    const layout=familyMode ? {groups:(branches || D.working.layout).groups.map(g=>{
       const nodes=g.nodes.filter(n=>ids.includes(n.id));
       const group={...g,members:g.members.filter(id=>ids.includes(id)),nodes:new Map(nodes.map(n=>[n.id,n]))};
       if(state.allowed&&nodes.length){
@@ -215,7 +251,8 @@
         activate(g,()=>selectIdentity(e.claim_id,true));identityLayer.append(g);
       }
     }
-    for(const r of rels){
+    if (branches) drawBranchRoutes(edgeLayer, branches);
+    else for(const r of rels){
       const a=state.nodes.get(r.person_a_id),b=state.nodes.get(r.person_b_id);let path,lx,ly,label,width=86;
       const route=state.mode==='family'?D.working.layout.routes[r.relationship_id]:null;
       if(route){path=route.points.map((p,i)=>(i?'L ':'M ')+p.join(' ')).join(' ');[lx,ly]=route.label;label=r.relationship_id+(r.source_rows.length>1?' · '+r.source_rows.length+' осн.':'')+(r.status==='hypothesis'?' ?':'');width=128;}
@@ -281,7 +318,7 @@
   function focusGroup(id){const g=state.groups.find(g=>g.id===id);if(!g)return;state.lastGroup=id;fitBox({x:g.x-12,y:g.y-12,w:g.w+24,h:g.h+24});document.querySelectorAll('[data-group-button]').forEach(b=>b.classList.toggle('active',b.dataset.groupButton===id));}
   function zoom(factor,cx,cy){const rect=$('graph-viewport').getBoundingClientRect();cx=cx??rect.width/2;cy=cy??rect.height/2;const s=Math.min(2.6,Math.max(.075,state.scale*factor));state.x=cx-(cx-state.x)*s/state.scale;state.y=cy-(cy-state.y)*s/state.scale;state.scale=s;applyTransform();}
   function centerPerson(id){const n=state.nodes.get(id);if(n)fitBox({x:n.x-65,y:n.y-60,w:n.w+130,h:n.h+120},1);}
-  function markSelection(){document.querySelectorAll('[data-person-id]').forEach(e=>e.classList.toggle('selected',e.dataset.personId===state.selectedPerson));document.querySelectorAll('[data-rel-id]').forEach(e=>e.classList.toggle('selected',e.dataset.relId===state.selectedRelation));document.querySelectorAll('[data-identity-id]').forEach(e=>e.classList.toggle('selected',e.dataset.identityId===state.selectedIdentity));$('nearest').disabled=!state.selectedPerson;}
+  function markSelection(){document.querySelectorAll('[data-person-id]').forEach(e=>e.classList.toggle('selected',e.dataset.personId===state.selectedPerson));document.querySelectorAll('[data-rel-id]').forEach(e=>e.classList.toggle('selected',e.dataset.relId===state.selectedRelation));document.querySelectorAll('[data-branch-relations]').forEach(e=>e.classList.toggle('selected',e.dataset.branchRelations.split(' ').includes(state.selectedRelation)));document.querySelectorAll('[data-identity-id]').forEach(e=>e.classList.toggle('selected',e.dataset.identityId===state.selectedIdentity));$('nearest').disabled=!state.selectedPerson;}
 
   function sourceButtons(container, ids, context='', contra=false) {
     const strip=element('div','link-buttons');
@@ -459,7 +496,7 @@
     box.append(element('h2','','Куликовы. Семейная схема'));
     const stats=element('div','intro-stats');for(const [num,label]of [[70,'карточек'],[98,'различных связей'],[8,'рабочих объединений']]){const s=element('div');s.append(element('div','intro-number',num),element('small','',label));stats.append(s);}box.append(stats);
     box.append(element('p','muted','Выберите человека, чтобы увидеть его события и версии, или линию — чтобы прочитать основание связи. Кнопка источника откроет страницу документа рядом с деревом.'));
-    box.append(element('div','notice','Рабочие объединения и исключения сохранены из ревизии 399. В карточках доступны отдельные чтения источников; объединение не доказывает тождества. Закрытые биографии обезличены.'));
+    box.append(element('div','notice','Рабочие объединения и исключения сохранены из ревизии 399. В карточках доступны отдельные чтения источников; объединение не доказывает тождества.'));
     box.append(button('Что установлено в EXT-0003',selectResearch));
     box.append(button('Александра Сергеевна · архивное дело',()=>selectPerson('P-0029',true)));
     box.append(button('Андрей Иванович · жена в документе',()=>selectPerson('P-0086',true)));
@@ -494,6 +531,7 @@
   }
   function setMode(mode,focus=true){
     state.mode=mode;state.allowed=null;
+    $('family-layout-control').hidden = mode !== 'family';
     const graphMode=mode==='family'||mode==='tree'||mode==='compare';$('graph-area').hidden=!graphMode;$('catalog-area').hidden=graphMode;
     $('identity-toggle').disabled=mode==='family';
     $('identity-label').textContent=mode==='family'?'Версии тождества — в карточках':'Возможное тождество · '+D.identities.length;
@@ -528,6 +566,7 @@
   $('nearest').addEventListener('click',()=>{if(!state.selectedPerson)return;state.allowed=nearestIds(state.selectedPerson);renderGraph();fitAll();announce('Показаны ближайшие родственники по записанным связям; предполагаемые родители учитываются с исходным статусом.');});
   $('clear-focus').addEventListener('click',()=>{state.allowed=null;renderGraph();fitAll();});
   $('identity-toggle').addEventListener('change',renderGraph);
+  $('family-layout-choice').addEventListener('change',()=>{renderGraph();if(state.selectedPerson)centerPerson(state.selectedPerson);else startFamilyView();markSelection();});
   $('close-source').addEventListener('click',hideSource);
   $('source-select').addEventListener('change',event=>{state.imageIndex=Number(event.target.value);loadPreview();});
   $('source-zoom-in').addEventListener('click',()=>zoomImage(1.4));$('source-zoom-out').addEventListener('click',()=>zoomImage(1/1.4));$('source-fit').addEventListener('click',fitImage);
@@ -547,7 +586,7 @@
   $('about-button').addEventListener('click',()=>{
     const box=$('about-content');box.replaceChildren();box.className='dialog-content';
     box.append(element('p','',`Общедоступная копия tree-01. Исходная сборка: ${D.meta.build_id}.`));
-    box.append(element('p','','Имена и биографические поля части родственников скрыты. Это правило публикации; оно не утверждает, что человек жив или умер. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Исходные 92 записи и 107 строк доступны отдельно, с сохранением оценок источников.'));
+    box.append(element('p','','Имена и известные даты доступны на всех карточках. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Исходные 92 записи и 107 строк доступны отдельно, с сохранением оценок источников.'));
     box.append(element('p','','Для исправления укажите ID человека, линии, утверждения или источника и его основание. Следующая публикация готовится из нового завершённого снимка по README репозитория.'));
     const link=element('a','','Порядок обновления и сведения о версии');link.href='../README.md';box.append(link);
     $('about-dialog').showModal();
@@ -556,7 +595,7 @@
   $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0003';$('page-title').textContent='Куликовы · карта связей';
   const date=new Intl.DateTimeFormat('ru-RU',{timeZone:D.meta.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(D.meta.built_at));
   $('built-date').textContent='Данные от '+date+' · '+D.meta.timezone;$('built-date').title=D.meta.built_at+' · '+D.meta.fingerprint;
-  $('package-label').textContent=D.meta.public_export.named_people+' открытых · '+D.meta.public_export.anonymised_people+' обезличены';
+  $('package-label').textContent=D.meta.public_export.named_people+' исходные записи';
   $('identity-label').textContent='Версии тождества — в карточках';$('identity-toggle').disabled=true;
   $('questions-button').textContent='Открытые вопросы · '+openQuestions.length;$('sources-button').textContent='Источники · '+D.artifacts.length;
   $('compare-button').textContent=D.comparison?.title||'Сверка со схемой';$('compare-button').disabled=!D.comparison?.artifact_id;

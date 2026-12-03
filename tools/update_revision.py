@@ -14,6 +14,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 from revision_layout import make_layout
+from family_presentation import present
 
 DATA_RE = r'<script type="application/json" id="viewer-data">(.*?)</script>'
 MASK = 'Сведения скрыты в публичной копии.'
@@ -178,6 +179,7 @@ def run(snapshot, policy_path, previous_path, position_path, root):
         assert all(new[k]==old[k] for k in ('claim_id','claim_type','status','confidence','subject_person_ids','artifact_ids','contradicting_artifact_ids'))
     for new,old in zip(data['relationships'],export['relationships']):
         assert all(new[k]==v for k,v in old.items() if k!='rationale')
+    present(data, export)
     page=(root/'tree-01/index.html').read_text('utf-8-sig')
     page=re.sub(DATA_RE,lambda m:'<script type="application/json" id="viewer-data">'+safe_json(data)+'</script>',page,flags=re.S)
     (root/'tree-01/index.html').write_text(page,encoding='utf-8',newline='\n')
@@ -185,9 +187,9 @@ def run(snapshot, policy_path, previous_path, position_path, root):
     publication.update(exported_at=now,source_checkpoint='EXT-0003 / family revision 399',checkpoint_created_at=export['meta']['created_at'],source_build_id=original['meta']['build_id'],source_built_at=original['meta']['built_at'],source_html_sha256=sha(raw_page),source_export_sha256=sha(export_path.read_bytes()),source_history_sha256=sha((snapshot/'research/EXT-0003/revision-399-history.json').read_bytes()),presentation_source_sha256=policy['corrections_sha256'],counts=data['meta']['counts'],privacy=data['meta']['public_export'],family_view={'cards':70,'distinct_relationships':98,'active_source_rows':100,'raw_people':92,'raw_relationship_rows':107,'excluded_working_cards':8},identity_merges=False,working_identity_groups=sum(len(c['members'])>1 for c in working['cards'].values()),new_media_files=0)
     publication.pop('checkpoint_manifest_sha256',None)
     publication['layout']={k:working['layout'][k] for k in ('manual_anchor_count','editor_unit_scale','generation_direction','card_size')}
-    publication['excluded']=['Полный частный экспорт, пользовательский JSON и история редактора','Закрытые имена, даты, биографии младших поколений','Новые сканы, переписка и письма в архивы','Рабочие журналы, контрольные точки, локальные пути и служебные данные','Все материалы второго дерева']
+    publication['excluded']=['Полный частный экспорт, пользовательский JSON и история редактора','Частные биографические заметки и контактные данные','Новые сканы, переписка и письма в архивы','Рабочие журналы, контрольные точки, локальные пути и служебные данные','Все материалы второго дерева']
     (root/'publication.json').write_text(json.dumps(publication,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
-    report={'source_verified':True,'source_export_sha256':publication['source_export_sha256'],'source_build_id':publication['source_build_id'],'new_people_mapped':38,'user_relation_rows_mapped':57,'raw_people':92,'raw_relationship_rows':107,'cards':70,'distinct_edges':98,'active_rows':100,'manual_anchor_count':working['layout']['manual_anchor_count'],'named_raw_records':len(public),'redacted_raw_records':len(private),'public_card_labels':sum(i in public for i,c in working['cards'].items() if c['visible']),'newer_correction_conflicts':0,'new_media_files':0,'card_overlap':0,'route_card_intersections':0}
+    report={'source_verified':True,'source_export_sha256':publication['source_export_sha256'],'source_build_id':publication['source_build_id'],'new_people_mapped':38,'user_relation_rows_mapped':57,'raw_people':92,'raw_relationship_rows':107,'cards':70,'distinct_edges':98,'active_rows':100,'manual_anchor_count':working['layout']['manual_anchor_count'],'named_raw_records':len(all_people),'redacted_raw_records':0,'public_card_labels':working['counts']['visible_cards'],'newer_correction_conflicts':0,'new_media_files':0,'card_overlap':0,'route_card_intersections':0}
     (snapshot.parent/'reconciliation-result.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8',newline='\n')
     print(json.dumps(report,ensure_ascii=False))
 

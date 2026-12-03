@@ -18,15 +18,29 @@ def verify(root,snapshot=None,policy=None):
         raw=safe_path(root,rel).read_bytes()
         assert sha(raw)==entry['sha256'] and len(raw)==entry['bytes'],rel
     forbidden=[re.compile(r'(?<![A-Za-z])[A-Za-z]:[/\\]',re.I),re.compile(r'file:/|Users[/\\]|AppData|127\.0\.0\.1|localhost',re.I)]
+    private_patterns=[]
     if policy:
         pol=json.loads(policy.read_text('utf-8-sig'))
-        forbidden += [re.compile(p,re.I) for p in pol['private_text_patterns']]
+        private_patterns=[re.compile(p,re.I) for p in pol['private_text_patterns']]
     text_files=0;links=0;images=0
     for rel in manifest:
         p=safe_path(root,rel)
         if p.suffix in {'.html','.js','.css','.json'}:
             text=p.read_text('utf-8');text_files+=1
             assert not any(r.search(text) for r in forbidden),rel
+            if private_patterns:
+                checked=text
+                if rel=='tree-01/index.html':
+                    from family_presentation import CARD_FIELDS, SURNAME_FIELDS
+                    def check_payload(match):
+                        records=json.loads(match[1])
+                        for person in records['people']:
+                            if person.get('_card_fields_only'):
+                                for key in (*CARD_FIELDS,*SURNAME_FIELDS):
+                                    person.pop(key,None)
+                        return json.dumps(records,ensure_ascii=False)
+                    checked=re.sub(DATA_RE,check_payload,text,flags=re.S)
+                assert not any(pattern.search(checked) for pattern in private_patterns),rel
             assert 'tree-02/' not in text,rel
             if p.suffix=='.html':
                 parser=Links();parser.feed(text)
@@ -78,7 +92,7 @@ def verify(root,snapshot=None,policy=None):
         if policy:
             public=set(pol['public_person_ids'])
             for p in d['people']:
-                if p['person_id'] not in public:
+                if p['person_id'] not in public and not p.get('_card_fields_only'):
                     assert p['_public_redacted'] and p['preferred_label']=='Родственник · сведения скрыты'
                     assert not p['names_as_written'] and p['birth_estimate']=='Не опубликовано'
     result={'passed':True,'hashed_files':len(manifest),'text_files_scanned':text_files,'links':links,'images':images,

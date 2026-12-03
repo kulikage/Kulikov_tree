@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from update_revision import DATA_RE, read, sha, check_sources
 from verify_site import verify
+from family_presentation import public_card_fields
 
 
 def check(root, snapshot, policy_path):
@@ -26,12 +27,16 @@ def check(root, snapshot, policy_path):
     for new,old in zip(d['relationships'],export['relationships']):
         assert all(new[k]==v for k,v in old.items() if k!='rationale')
     public=set(policy['public_person_ids'])
-    for p in d['people']:
-        if p['person_id'] not in public:
-            assert p['_public_redacted']
-            assert p['preferred_label']=='Родственник · сведения скрыты'
-            assert not p['names_as_written'] and not p['birth_estimate'] and not p['death_estimate']
-            assert p['living_status']=='not-published'
+    source_people={p['person_id']:p for p in export['people']}
+    assert all(not p.get('_public_redacted') for p in d['people'])
+    for person in d['people']:
+        if person['person_id'] not in public:
+            fields=public_card_fields(source_people[person['person_id']],history['name_annotations'])
+            assert all(person.get(key)==value for key,value in fields.items())
+            assert person.get('_card_fields_only') and not person.get('notes')
+    assert all(p['preferred_label'] and p['preferred_label']!='Родственник · сведения скрыты' for p in d['people'])
+    assert set(e['relationship_id'] for e in working['edges'])=={
+        rid for section in layout['branches']['routes'] for rid in section['relIds']}
     assert not any(k in d for k in ('family_review','private_import','research_snapshot','source_case_directory'))
     assert d['files']==[]
     # New source descriptions are included; new scans and original files are not.

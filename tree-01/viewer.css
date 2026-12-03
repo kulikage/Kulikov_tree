@@ -18,3 +18,9 @@
 .source-reading{padding:12px;margin:12px 0;border:1px solid var(--line,#d8dfd5);border-radius:10px;background:#fafbf7}
 .source-reading>.badge{display:block;width:fit-content;margin:8px 0}
 .nav-tab:disabled{opacity:.55}
+
+#family-layout-control { display: inline-flex; align-items: center; gap: .4em; }
+#family-layout-control[hidden] { display: none; }
+#family-layout-choice { font: inherit; padding: .3em; max-width: 12em; }
+.family-junction { fill: #485c58; pointer-events: none; }
+.family-graph .edge.mixed .edge-line { stroke: #535f66; stroke-dasharray: 10 3 2 3; }
