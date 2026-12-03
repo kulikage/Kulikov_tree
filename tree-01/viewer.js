@@ -180,6 +180,50 @@
     return lines;
   }
 
+  // Keep just the portions of the shared family paths that reach a visible child.
+  function focusedBranches(branches, rels) {
+    const active = new Set(rels.map(r=>r.relationship_id));
+    const routes = branches.routes.map(r=>({...r, relIds:r.relIds.filter(id=>active.has(id))})).filter(r=>r.relIds.length);
+    const junctions = [];
+    for (const r of routes.filter(r=>r.kind==='parent-trunk')) {
+      const family = r.id.slice(0,-'-trunk'.length);
+      const bus = routes.find(s=>s.id===family+'-bus');
+      if (bus) {
+        const drops = routes.filter(s=>s.kind==='parent-child' && s.id.startsWith(family+'-'));
+        const columns = [r.points[0][0],...drops.map(s=>s.points[0][0])];
+        const y = bus.points[0][1];
+        bus.points = [[Math.min(...columns),y],[Math.max(...columns),y]];
+      }
+      const [x,y] = r.points[0];
+      const joint = branches.junctions.find(j=>j.x===x && j.y===y);
+      if (!joint) continue;
+      junctions.push(joint);
+      const pair = joint.people.map(id=>state.nodes.get(id)).filter(Boolean);
+      if (pair.length!==1) continue;
+      const n=pair[0];
+      if (y>n.y && y<n.y+n.h) {
+        const port=x>n.x+n.w ? n.x+n.w : n.x;
+        routes.push({...r,id:family+'-visible-parent',points:[[port,y],[x,y]]});
+      }
+    }
+    return {routes:routes.filter(r=>r.points.some(([x,y])=>x!==r.points[0][0]||y!==r.points[0][1])),junctions};
+  }
+
+  function drawCompactCard(group,node,person,name,merged,questions) {
+    const pad=12, width=node.w-2*pad;
+    const note=[merged?'Группа · '+familyMembers(node.id).length:'',questions.length?'? '+questions.length:''].filter(Boolean).join('   ');
+    group.append(svg('text',{x:pad,y:19,class:'node-id'},node.id));
+    if (note) group.append(svg('text',{x:node.w-pad,y:19,'text-anchor':'end',class:'node-origin'},note));
+    nameMeasurer.font='620 18px '+getComputedStyle(document.body).fontFamily;
+    wrapText(name,width,3).forEach((line,i)=>group.append(svg('text',{x:pad,y:41+i*20,class:'node-name'},line)));
+    const missing=claimsForPerson(node.id).some(c=>c.status==='single-source' && /пропал|пропавш/i.test(c.claim_text));
+    const dates=[person.birth_estimate && 'р. '+person.birth_estimate, missing?'пропал без вести':person.death_estimate && 'ум. '+person.death_estimate].filter(Boolean).join(' · ');
+    if (dates) {
+      nameMeasurer.font='13px '+getComputedStyle(document.body).fontFamily;
+      group.append(svg('text',{x:pad,y:101,class:'node-event'},wrapText(dates,width,1)[0]));
+    }
+  }
+
   function drawBranchRoutes(layer, branches) {
     for (const route of branches.routes) {
       const records = route.relIds.map(id => familyEdges.get(id));
@@ -216,7 +260,7 @@
     $('family-layout-control').hidden = !familyMode;
     const hasFocus = Boolean(state.allowed);
     $('family-layout-choice').disabled = hasFocus;
-    const branches = familyMode && !hasFocus && $('family-layout-choice').value === 'branches' && D.working.layout.branches;
+    const branches = familyMode && $('family-layout-choice').value === 'branches' && D.working.layout.branches;
     const layout=familyMode ? {groups:(branches || D.working.layout).groups.map(g=>{
       const nodes=g.nodes.filter(n=>ids.includes(n.id));
       const group={...g,members:g.members.filter(id=>ids.includes(id)),nodes:new Map(nodes.map(n=>[n.id,n]))};
@@ -226,6 +270,7 @@
       }
       return group;
     }).filter(g=>g.members.length),errors:[]} : makeLayout(ids,rels);
+    $('graph').classList.toggle('compact-graph',Boolean(branches));
     nameMeasurer.font='620 '+(state.mode==='family'?22:18)+'px '+getComputedStyle(document.body).fontFamily;
     $('graph').classList.toggle('family-graph',state.mode==='family');
     state.groups=layout.groups;state.nodes=new Map();
@@ -237,8 +282,9 @@
     for(const g of state.groups){
       const block=svg('g',{'data-group-id':g.id});
       block.append(svg('rect',{x:g.x,y:g.y,width:g.w,height:g.h,rx:15,class:'group-bg'}));
-      block.append(svg('text',{x:g.x+30,y:g.y+32,class:'group-heading'},g.title));
-      block.append(svg('text',{x:g.x+30,y:g.y+54,class:'group-subtitle'},g.subtitle));backgrounds.append(block);
+      block.append(svg('text',{x:g.x+(branches?16:30),y:g.y+(branches?18:32),class:'group-heading'},g.title));
+      if (!branches) block.append(svg('text',{x:g.x+30,y:g.y+54,class:'group-subtitle'},g.subtitle));
+      backgrounds.append(block);
     }
     if($('identity-toggle').checked&&state.mode!=='compare'&&state.mode!=='family'){
       for(const e of D.identities){const a=state.nodes.get(e.person_a_id),b=state.nodes.get(e.person_b_id);if(!a||!b)continue;
@@ -251,7 +297,7 @@
         activate(g,()=>selectIdentity(e.claim_id,true));identityLayer.append(g);
       }
     }
-    if (branches) drawBranchRoutes(edgeLayer, branches);
+    if (branches) drawBranchRoutes(edgeLayer, hasFocus ? focusedBranches(branches,rels) : branches);
     else for(const r of rels){
       const a=state.nodes.get(r.person_a_id),b=state.nodes.get(r.person_b_id);let path,lx,ly,label,width=86;
       const route=state.mode==='family'?D.working.layout.routes[r.relationship_id]:null;
@@ -282,9 +328,14 @@
       const label=personLabel(id);
       const g=svg('g',{class:'node'+(tree?' tree-node':'')+(state.selectedPerson===id?' selected':''),'data-person-id':id,'data-rank':n.rank,'data-x':n.x,'data-y':n.y,'data-group':n.group,transform:`translate(${n.x},${n.y})`,'aria-label':`${id}: ${label}`});
       g.append(svg('title',{},label+(merged?' · рабочая группа, тождество не доказано':'')),svg('rect',{width:n.w,height:n.h,class:'card'}));
+      const name=label.replace(/\s*\([^)]*\)\s*$/,'').replace(/^\[Предположительно:\s*/i,'? ').replace(/\]/g,'');
+      if (branches) {
+        drawCompactCard(g,n,p,name,merged,qs);
+        activate(g,()=>selectPerson(id));nodeLayer.append(g);continue;
+      }
       g.append(svg('text',{x:16,y:24,class:'node-id'},id));
       g.append(svg('text',{x:n.w-15,y:24,class:'node-origin','text-anchor':'end'},merged?'рабочая группа · '+familyMembers(id).length:tree?'семейная схема':isFamilyStory(p)?'семейная публикация':'запись источника'));
-      const name=label.replace(/\s*\([^)]*\)\s*$/,'').replace(/^\[Предположительно:\s*/i,'? ').replace(/\]/g,'');
+
       wrapText(name,n.w-32,3).forEach((line,i)=>g.append(svg('text',{x:16,y:(state.mode==='family'?56:51)+i*(state.mode==='family'?26:21),class:'node-name'},line)));
       let y=state.mode==='family'?137:119;
       if(p.birth_estimate){const birth='Рожд.: '+p.birth_estimate;g.append(svg('text',{x:16,y,class:'node-event'},birth.length>39?birth.slice(0,38)+'…':birth));y+=15;}
@@ -298,7 +349,17 @@
     $('graph').dataset.personCount=String(state.nodes.size);$('graph').dataset.relationshipCount=String(rels.length);
     $('visible-count').textContent=state.mode==='family'?`${state.nodes.size} карточек · ${rels.length} различных связей`:`На схеме ${state.nodes.size} из ${D.people.length} записей · ${rels.length} из ${D.relationships.length} строк связей`;
     const strip=$('group-strip');strip.replaceChildren();
-    for(const g of state.groups){const b=button((g.tree?'Семейная схема':g.members[0])+' · '+g.members.length,()=>focusGroup(g.id));b.dataset.groupButton=g.id;strip.append(b);}
+    if (branches && !hasFocus) {
+      for (const [label,parents] of [['Куликовы',['P-0087']],['Витошенковы',['P-0025','P-0026']],['Даниловы',['P-0018','P-0019']]]) {
+        if (parents.every(id=>state.nodes.has(id))) strip.append(button(label,()=>showFamilyBranch(parents)));
+      }
+    }
+    for(const g of state.groups){
+      if (branches && !hasFocus && g===state.groups[0]) continue;
+      const label=branches ? g.members.map(id=>personLabel(id).replace(/\s*\(.*$/,'')).join(' / ') : (g.tree?'Семейная схема':g.members[0])+' · '+g.members.length;
+      const b=button(branches && hasFocus?'Выбранная семья':label,()=>focusGroup(g.id));
+      b.dataset.groupButton=g.id;strip.append(b);
+    }
     if(layout.errors.length){$('graph-message').hidden=false;$('graph-message').textContent='В реестрах есть конфликт расположения поколений: '+layout.errors.join('; ')+'. Данные не исправлялись автоматически.';}
     else {$('graph-message').hidden=state.nodes.size>0;$('graph-message').textContent='В этом режиме нет записей. Снимите фокус или добавьте материалы в реестры.';}
     $('clear-focus').hidden=!state.allowed;
@@ -571,7 +632,20 @@
       openSource(D.comparison.artifact_id);requestAnimationFrame(()=>{fitImage();focusComparisonPage();});
     } else if(focus){if(state.groups.length)requestAnimationFrame(()=>{if(mode==='family')startFamilyView();else focusGroup(state.groups[0].id);});}
   }
+  function showFamilyBranch(parents) {
+    const children=state.edges.filter(r=>isParent(r) && parents.includes(r.person_a_id)).map(r=>r.person_b_id);
+    const family=boundingNodes([...parents,...children],18),rect=$('graph-viewport').getBoundingClientRect();
+    const couple=boundingNodes(parents,0);
+    if (!family || !couple) return;
+    const scale=Math.max(.65,Math.min(.9,(rect.width-32)/family.w,(rect.height-48)/family.h));
+    const cx=family.w*scale<rect.width-20 ? family.x+family.w/2 : couple.x+couple.w/2;
+    state.scale=scale;state.x=rect.width/2-cx*scale;
+    state.y=28-couple.y*scale;applyTransform();
+  }
   function startFamilyView(){
+    if ($('family-layout-choice').value==='branches' && state.nodes.has('P-0025') && state.nodes.has('P-0026')) {
+      showFamilyBranch(['P-0025','P-0026']);return;
+    }
     const rect=$('graph-viewport').getBoundingClientRect(), n=state.nodes.get('P-0020')||state.nodes.values().next().value;
     if(!n)return;state.scale=.5;state.x=rect.width/2-(n.x+n.w/2)*state.scale;state.y=35;applyTransform();
   }

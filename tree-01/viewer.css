@@ -24,3 +24,12 @@
 #family-layout-choice { font: inherit; padding: .3em; max-width: 12em; }
 .family-junction { fill: #485c58; pointer-events: none; }
 .family-graph .edge.mixed .edge-line { stroke: #535f66; stroke-dasharray: 10 3 2 3; }
+
+.compact-graph .node .node-name { font-size:18px; }
+.compact-graph .node .node-event { font-size:13px; }
+.compact-graph .node .node-origin,.compact-graph .node .node-id { font-size:11px; }
+.compact-graph .group-heading { font-size:13px; }
+.compact-graph .edge .edge-line { vector-effect:none; stroke-width:1.9; stroke-linecap:round; }
+.compact-graph .edge.hypothesis .edge-line { stroke-dasharray:4 3; }
+.compact-graph .edge .edge-hit { vector-effect:none; stroke-width:12; }
+.compact-graph .edge.selected .edge-line,.compact-graph .edge:hover .edge-line { stroke-width:3.2; }

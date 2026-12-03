@@ -414,5 +414,9 @@ if (require.main === module) {
       h: Math.max(...nodes.map(n => n.y + n.h)) + 35 - y, nodes};
   });
   const branches = {groups: branchGroups, routes: diagram.routes, junctions: diagram.junctions};
-  process.stdout.write(JSON.stringify(branches));
+  const compact = require('./compact_branches.cjs').compactBranches(branches);
+  const nodes = new Map(compact.groups.flatMap(g=>g.nodes.map(n=>[n.id,n])));
+  const check = KulikovFamilyLayoutV2.measure(nodes,compact.routes);
+  if (check.hits.length || check.crossings.length) throw new Error('Compaction introduced a collision.');
+  process.stdout.write(JSON.stringify(compact));
 }
