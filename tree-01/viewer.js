@@ -181,7 +181,15 @@
   }
   function renderGraph() {
     const {ids,rels}=relevantRecords();
-    const layout=state.mode==='family' ? {groups:D.working.layout.groups.map(g=>({...g,members:g.members.filter(id=>ids.includes(id)),nodes:new Map(g.nodes.filter(n=>ids.includes(n.id)).map(n=>[n.id,n]))})).filter(g=>g.members.length),errors:[]} : makeLayout(ids,rels);
+    const layout=state.mode==='family' ? {groups:D.working.layout.groups.map(g=>{
+      const nodes=g.nodes.filter(n=>ids.includes(n.id));
+      const group={...g,members:g.members.filter(id=>ids.includes(id)),nodes:new Map(nodes.map(n=>[n.id,n]))};
+      if(state.allowed&&nodes.length){
+        group.x=Math.min(...nodes.map(n=>n.x))-35;group.y=Math.min(...nodes.map(n=>n.y))-80;
+        group.w=Math.max(...nodes.map(n=>n.x+n.w))+35-group.x;group.h=Math.max(...nodes.map(n=>n.y+n.h))+35-group.y;
+      }
+      return group;
+    }).filter(g=>g.members.length),errors:[]} : makeLayout(ids,rels);
     nameMeasurer.font='620 '+(state.mode==='family'?22:18)+'px '+getComputedStyle(document.body).fontFamily;
     $('graph').classList.toggle('family-graph',state.mode==='family');
     state.groups=layout.groups;state.nodes=new Map();
