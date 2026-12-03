@@ -7,6 +7,12 @@
   const claims = new Map(D.claims.map(c => [c.claim_id, c]));
   const artifacts = new Map(D.artifacts.map(a => [a.artifact_id, a]));
   const relations = new Map(D.relationships.map(r => [r.relationship_id, r]));
+  const familyEdges = new Map((D.working?.edges||[]).map(r=>[r.relationship_id,r]));
+  const familyOf = new Map(Object.entries(D.working?.cards||{}).flatMap(([id,c])=>c.members.map(m=>[m,id])));
+  const graphRelations = () => state.mode==='family' ? D.working.edges : D.relationships;
+  const displayRelation = id => state.mode==='family' ? familyEdges.get(id) : relations.get(id);
+  const familyMembers = id => state.mode==='family' ? (D.working.cards[id]?.members||[id]) : [id];
+  const personLabel = id => state.mode==='family' ? (people.get(id)._family_label||people.get(id).preferred_label) : people.get(id).preferred_label;
   const identities = new Map(D.identities.map(e => [e.claim_id, e]));
   const issues = new Map(D.questions.map(q => [q.issue_id, q]));
   const openQuestions = D.questions.filter(q => !/^(resolved|closed)/.test(q.status));
@@ -19,7 +25,7 @@
   const statusText = status => ({'single-source':'Указано в одном источнике',hypothesis:'Семейная схема / гипотеза',corroborated:'Подтверждено независимыми источниками','strongly-corroborated':'Подтверждено несколькими независимыми цепочками',unresolved:'Есть вопрос — пока не установлено',contradicted:'Есть противоречащее свидетельство'}[status] || 'Статус не указан');
   const shortStatus = status => ({'single-source':'1 ист.',hypothesis:'схема ?',corroborated:'незав. ист.','strongly-corroborated':'незав. ист.',unresolved:'вопрос !',contradicted:'конфликт !'}[status] || '?');
   const relationText = r => isParent(r) ? 'Родитель → ребёнок' : isSpouse(r) ? 'Супруги' : isSibling(r) ? 'Брат / сестра' : r.relationship_type;
-  const state = {mode:'tree', selectedPerson:null, selectedRelation:null, selectedIdentity:null, allowed:null, nodes:new Map(), groups:[], edges:[], scale:1, x:0, y:0, source:null, imageIndex:0, imageScale:1, imageX:0, imageY:0, lastGroup:null};
+  const state = {mode:'family', selectedPerson:null, selectedRelation:null, selectedIdentity:null, allowed:null, nodes:new Map(), groups:[], edges:[], scale:.5, x:0, y:0, source:null, imageIndex:0, imageScale:1, imageX:0, imageY:0, lastGroup:null};
   const rootURL = new URL(D.meta.case_root_relative, location.href);
 
   function element(tag, cls, text) {
@@ -146,8 +152,8 @@
   }
 
   function relevantRecords() {
-    let rels=D.relationships;
-    let ids=D.people.map(p=>p.person_id);
+    let rels=graphRelations();
+    let ids=state.mode==='family' ? Object.keys(D.working.cards).filter(id=>D.working.cards[id].visible) : D.people.map(p=>p.person_id);
     if(state.mode==='compare'&&D.comparison?.artifact_id){
       const a=D.comparison.artifact_id;
       rels=rels.filter(r=>list(r.supporting_artifact_ids).includes(a)||list(r.claim_ids).some(id=>list(claims.get(id)?.artifact_ids).includes(a)));
@@ -174,7 +180,11 @@
     return lines;
   }
   function renderGraph() {
-    const {ids,rels}=relevantRecords();const layout=makeLayout(ids,rels);state.groups=layout.groups;state.nodes=new Map();
+    const {ids,rels}=relevantRecords();
+    const layout=state.mode==='family' ? {groups:D.working.layout.groups.map(g=>({...g,members:g.members.filter(id=>ids.includes(id)),nodes:new Map(g.nodes.filter(n=>ids.includes(n.id)).map(n=>[n.id,n]))})).filter(g=>g.members.length),errors:[]} : makeLayout(ids,rels);
+    nameMeasurer.font='620 '+(state.mode==='family'?22:18)+'px '+getComputedStyle(document.body).fontFamily;
+    $('graph').classList.toggle('family-graph',state.mode==='family');
+    state.groups=layout.groups;state.nodes=new Map();
     for(const g of state.groups)for(const [id,node]of g.nodes)state.nodes.set(id,node);
     state.edges=rels;
     const world=$('world');world.replaceChildren();
@@ -186,7 +196,7 @@
       block.append(svg('text',{x:g.x+30,y:g.y+32,class:'group-heading'},g.title));
       block.append(svg('text',{x:g.x+30,y:g.y+54,class:'group-subtitle'},g.subtitle));backgrounds.append(block);
     }
-    if($('identity-toggle').checked&&state.mode!=='compare'){
+    if($('identity-toggle').checked&&state.mode!=='compare'&&state.mode!=='family'){
       for(const e of D.identities){const a=state.nodes.get(e.person_a_id),b=state.nodes.get(e.person_b_id);if(!a||!b)continue;
         const ax=a.x+a.w/2,ay=a.y+a.h/2,bx=b.x+b.w/2,by=b.y+b.h/2;
         const gap=Math.max(50,Math.abs(by-ay)*.25);
@@ -199,7 +209,9 @@
     }
     for(const r of rels){
       const a=state.nodes.get(r.person_a_id),b=state.nodes.get(r.person_b_id);let path,lx,ly,label,width=86;
-      if(isParent(r)){
+      const route=state.mode==='family'?D.working.layout.routes[r.relationship_id]:null;
+      if(route){path=route.points.map((p,i)=>(i?'L ':'M ')+p.join(' ')).join(' ');[lx,ly]=route.label;label=r.relationship_id+(r.source_rows.length>1?' · '+r.source_rows.length+' осн.':'')+(r.status==='hypothesis'?' ?':'');width=128;}
+      else if(isParent(r)){
         const parents=rels.filter(e=>isParent(e)&&e.person_b_id===r.person_b_id).sort((u,v)=>u.person_a_id.localeCompare(v.person_a_id));
         const index=parents.findIndex(e=>e.relationship_id===r.relationship_id);
         const offset=(index-(parents.length-1)/2)*73;
@@ -217,28 +229,29 @@
       g.append(svg('title',{},`${r.relationship_id} · ${relationText(r)} · ${statusText(r.status)}`),svg('path',{d:path,class:'edge-line'}),svg('path',{d:path,class:'edge-hit'}));
       if(/corroborated/.test(r.status))g.append(svg('path',{d:path,class:'edge-line',transform:'translate(3 0)'}));
       addLabel(g,lx,ly,label,width);
-      if(!isParent(r)&&!isSibling(r))g.append(svg('text',{x:lx,y:ly+23,class:'edge-label'},isSpouse(r)?'супруги · '+shortStatus(r.status):relationText(r)));
+      if(!route&&!isParent(r)&&!isSibling(r))g.append(svg('text',{x:lx,y:ly+23,class:'edge-label'},isSpouse(r)?'супруги · '+shortStatus(r.status):relationText(r)));
       activate(g,()=>selectRelation(r.relationship_id));edgeLayer.append(g);
     }
     for(const [id,n] of state.nodes){
-      const p=people.get(id),qs=questionsForPerson(id),tree=isTree(p);
-      const g=svg('g',{class:'node'+(tree?' tree-node':'')+(state.selectedPerson===id?' selected':''),'data-person-id':id,'data-rank':n.rank,'data-x':n.x,'data-y':n.y,'data-group':n.group,transform:`translate(${n.x},${n.y})`,'aria-label':`${id}: ${p.preferred_label}`});
-      g.append(svg('title',{},p.preferred_label),svg('rect',{width:n.w,height:n.h,class:'card'}));
+      const p=people.get(id),qs=questionsForPerson(id),tree=isTree(p),merged=familyMembers(id).length>1;
+      const label=personLabel(id);
+      const g=svg('g',{class:'node'+(tree?' tree-node':'')+(state.selectedPerson===id?' selected':''),'data-person-id':id,'data-rank':n.rank,'data-x':n.x,'data-y':n.y,'data-group':n.group,transform:`translate(${n.x},${n.y})`,'aria-label':`${id}: ${label}`});
+      g.append(svg('title',{},label+(merged?' · рабочая группа, тождество не доказано':'')),svg('rect',{width:n.w,height:n.h,class:'card'}));
       g.append(svg('text',{x:16,y:24,class:'node-id'},id));
-      g.append(svg('text',{x:n.w-15,y:24,class:'node-origin','text-anchor':'end'},tree?'семейная схема':isFamilyStory(p)?'семейная публикация':'запись источника'));
-      const name=p.preferred_label.replace(/\s*\([^)]*\)\s*$/,'').replace(/^\[Предположительно:\s*/i,'? ').replace(/\]/g,'');
-      wrapText(name,n.w-32,3).forEach((line,i)=>g.append(svg('text',{x:16,y:51+i*21,class:'node-name'},line)));
-      let y=119;
+      g.append(svg('text',{x:n.w-15,y:24,class:'node-origin','text-anchor':'end'},merged?'рабочая группа · '+familyMembers(id).length:tree?'семейная схема':isFamilyStory(p)?'семейная публикация':'запись источника'));
+      const name=label.replace(/\s*\([^)]*\)\s*$/,'').replace(/^\[Предположительно:\s*/i,'? ').replace(/\]/g,'');
+      wrapText(name,n.w-32,3).forEach((line,i)=>g.append(svg('text',{x:16,y:(state.mode==='family'?56:51)+i*(state.mode==='family'?26:21),class:'node-name'},line)));
+      let y=state.mode==='family'?137:119;
       if(p.birth_estimate){const birth='Рожд.: '+p.birth_estimate;g.append(svg('text',{x:16,y,class:'node-event'},birth.length>39?birth.slice(0,38)+'…':birth));y+=15;}
       const missing=claimsForPerson(id).some(c=>c.status==='single-source'&&/пропал|пропавш/i.test(c.claim_text));
-      let last=missing?'Пропал без вести · дата смерти неизвестна':p.death_estimate?'Смерть: '+p.death_estimate:tree?'Связи — гипотезы, запись не объединена':'Отдельный кандидат на личность';
+      let last=p._public_redacted?'Биография не опубликована':missing?'Пропал без вести · дата смерти неизвестна':p.death_estimate?'Смерть: '+p.death_estimate:merged?'Версии источников — в карточке':tree?'Связи — семейные сведения':'Отдельный кандидат на личность';
       if(last.length>43)last=last.slice(0,42)+'…';
-      g.append(svg('text',{x:16,y:150,class:'node-foot'},last));
+      g.append(svg('text',{x:16,y:n.h-14,class:'node-foot'},last));
       if(qs.length)g.append(svg('text',{x:n.w-16,y:103,class:'node-warning','text-anchor':'end'},'! '+qs.length));
       activate(g,()=>selectPerson(id));nodeLayer.append(g);
     }
     $('graph').dataset.personCount=String(state.nodes.size);$('graph').dataset.relationshipCount=String(rels.length);
-    $('visible-count').textContent=`На схеме ${state.nodes.size} из ${D.people.length} записей · ${rels.length} из ${D.relationships.length} связей`;
+    $('visible-count').textContent=state.mode==='family'?`${state.nodes.size} карточек · ${rels.length} различных связей`:`На схеме ${state.nodes.size} из ${D.people.length} записей · ${rels.length} из ${D.relationships.length} строк связей`;
     const strip=$('group-strip');strip.replaceChildren();
     for(const g of state.groups){const b=button((g.tree?'Семейная схема':g.members[0])+' · '+g.members.length,()=>focusGroup(g.id));b.dataset.groupButton=g.id;strip.append(b);}
     if(layout.errors.length){$('graph-message').hidden=false;$('graph-message').textContent='В реестрах есть конфликт расположения поколений: '+layout.errors.join('; ')+'. Данные не исправлялись автоматически.';}
@@ -267,7 +280,7 @@
     for(const id of ids){if(!artifacts.has(id))continue;const b=button((contra?'Альтернатива · ':'')+id,()=>openSource(id,context),contra?'contra':'');b.dataset.artifactButton=id;strip.append(b);}
     if(strip.childElementCount)container.append(strip);
   }
-  function personButton(id,prefix='') {return button(prefix+id+' · '+people.get(id).preferred_label,()=>selectPerson(id,true),'people-link');}
+  function personButton(id,prefix='') {return button(prefix+id+' · '+personLabel(id),()=>selectPerson(id,true),'people-link');}
   function claimCard(c) {
     const card=element('article','claim-card '+statusClass(c.status));card.dataset.claimId=c.claim_id;
     card.append(element('span','card-id',c.claim_id+' · '),badge(c.status));
@@ -285,44 +298,71 @@
   function hideSource(){if(state.mode==='compare')setMode('tree',false);state.source=null;$('source-panel').hidden=true;$('close-source').hidden=true;$('workspace').classList.remove('has-source');requestAnimationFrame(()=>{if(state.selectedPerson)centerPerson(state.selectedPerson);});}
   function selectPerson(id,center=false){
     if(!people.has(id))return;
-    if(state.mode==='questions'||state.mode==='sources')setMode('tree',false);
+    const requested=id;
+    if(state.mode==='questions'||state.mode==='sources')setMode('family',false);
+    if(state.mode==='family'){
+      const rep=familyOf.get(id);
+      if(rep&&D.working.cards[rep].visible)id=rep;
+      else setMode('tree',false);
+    }
     if(!state.nodes.has(id)){state.allowed=null;if(state.mode==='compare')setMode('tree',false);renderGraph();}
     state.selectedPerson=id;state.selectedRelation=null;state.selectedIdentity=null;markSelection();
-    const p=people.get(id),box=setDetails('Карточка человека · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',p.preferred_label));
-    const qs=questionsForPerson(id);
+    const p=people.get(id),memberIds=familyMembers(id),box=setDetails('Карточка человека · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',personLabel(id)));
+    if(p._family_label_note&&state.mode==='family')box.append(element('p','tiny',p._family_label_note));
+    if(requested!==id)box.append(element('p','tiny','Запрошена '+requested+'; показана её рабочая семейная группа '+id+'.'));
+    const qs=[...new Map(memberIds.flatMap(questionsForPerson).map(q=>[q.issue_id,q])).values()];
+    if(memberIds.length>1){
+      box.append(element('div','notice','Рабочее объединение ревизии 399. Исходные записи перечислены ниже; их тождество не считается доказанным. Даты и события одного чтения не переносятся автоматически на остальные.'));
+      box.append(heading('Чтения исходных записей · '+memberIds.length));
+      for(const mid of memberIds){
+        const mp=people.get(mid),card=element('article','source-reading');card.dataset.memberId=mid;
+        card.append(element('strong','',mid+' · '+mp.preferred_label));
+        field(card,'Рождение',mp.birth_estimate);field(card,'Смерть',mp.death_estimate);field(card,'Места',mp.places);field(card,'Примечания',mp.notes);
+        sourceButtons(card,list(mp.source_artifact_ids));
+        card.append(button('Отдельная запись '+mid,()=>{setMode('tree',false);selectPerson(mid,true);}));box.append(card);
+      }
+    }
     if(qs.length)box.append(element('div','notice question',`${qs.length} открытых вопросов связаны с этой записью. Кандидат сохранён отдельно.`));
     field(box,'Имя в источниках',p.names_as_written);field(box,'Исследовательские варианты',p.normalized_name_variants);
+    field(box,'Фамилия после замужества',p.married_surname);field(box,'Девичья фамилия — сообщена отдельно',p.maiden_surname);
     field(box,'Рождение — по реестру, со всеми версиями',p.birth_estimate);
     field(box,'Смерть — только если указана в реестре',p.death_estimate||'Не установлена');
     field(box,'Жизненный статус',({unknown:'Неизвестен',deceased:'Умер(ла) — по источникам, указанным в утверждениях',living:'Жив(а) — по сведениям дела'}[p.living_status]||p.living_status));
     field(box,'Места как записано',p.places);field(box,'Военная/социальная характеристика',p.occupation_or_status);field(box,'Замечания',p.notes);
-    const cs=claimsForPerson(id),bio=cs.filter(c=>c.claim_type!=='relationship'&&!identities.has(c.claim_id));
+    const cs=[...new Map(memberIds.flatMap(claimsForPerson).map(c=>[c.claim_id,c])).values()],bio=cs.filter(c=>c.claim_type!=='relationship'&&!identities.has(c.claim_id));
     box.append(heading('События и проверяемые утверждения'));
     for(const c of bio)box.append(claimCard(c));
     if(!bio.length)box.append(element('p','muted',p._public_redacted?'Биографические сведения не опубликованы.':'Отдельных биографических утверждений пока нет; поля записи сохраняют сведения исходного дерева.'));
-    const relatives=D.relationships.filter(r=>r.person_a_id===id||r.person_b_id===id);
+    const relatives=graphRelations().filter(r=>r.person_a_id===id||r.person_b_id===id);
     box.append(heading('Родственные линии · '+relatives.length));
     for(const r of relatives){const other=r.person_a_id===id?r.person_b_id:r.person_a_id;const item=element('div','relation-list-item');item.append(button(`${r.relationship_id} · ${relationText(r)}`,()=>selectRelation(r.relationship_id)),badge(r.status),personButton(other));box.append(item);}
-    const same=D.identities.filter(e=>e.person_a_id===id||e.person_b_id===id);
+    const same=D.identities.filter(e=>memberIds.includes(e.person_a_id)||memberIds.includes(e.person_b_id));
     if(same.length){box.append(heading('Возможно, один человек · это не родство'));for(const e of same){const other=e.person_a_id===id?e.person_b_id:e.person_a_id;const b=button(`≈ ${e.claim_id} · ${other} · ${people.get(other).preferred_label}`,()=>selectIdentity(e.claim_id,true),'question-preview');b.dataset.identityButton=e.claim_id;box.append(b);}}
     if(qs.length){box.append(heading('Открытые вопросы'));for(const q of qs)box.append(questionPreview(q));}
-    box.append(heading('Источники записи'));sourceButtons(box,list(p.source_artifact_ids),cs.map(c=>c.rationale+' '+c.claim_text).join(' '));
+    box.append(heading('Источники записи'));sourceButtons(box,[...new Set(memberIds.flatMap(mid=>list(people.get(mid).source_artifact_ids)))],cs.map(c=>c.rationale+' '+c.claim_text).join(' '));
     field(box,'Почему запись оставлена отдельной',p.merge_or_split_rationale);
     if(center)centerPerson(id);announce('Выбран '+id);
   }
   function selectRelation(id){
-    const r=relations.get(id);if(!r)return;
+    const r=displayRelation(id);if(!r)return;
     if(state.mode==='questions'||state.mode==='sources')setMode('tree',false);
     state.selectedRelation=id;state.selectedIdentity=null;state.selectedPerson=null;markSelection();
     const box=setDetails('Карточка родственной линии · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',relationText(r)),badge(r.status));
     box.append(personButton(r.person_a_id),personButton(r.person_b_id));
     if(r.status==='single-source')box.append(element('div','notice','В источнике указана эта родственная роль. Одной цепочки недостаточно, чтобы назвать родство доказанным независимыми источниками.'));
     field(box,'Основание оценки',r.rationale);field(box,'Характер связи','Роль передана как записано; биологическая или юридическая природа отдельно не установлена.');
-    box.append(heading('Что именно сообщает источник'));
-    for(const cid of list(r.claim_ids)){const c=claims.get(cid);if(c)box.append(claimCard(c));}
-    const sourceContext=r.rationale+' '+list(r.claim_ids).map(cid=>claims.get(cid)?.claim_text||'').join(' ');
-    sourceButtons(box,list(r.supporting_artifact_ids),sourceContext);sourceButtons(box,list(r.contradicting_artifact_ids),sourceContext,true);
-    field(box,'Группы происхождения (не число независимых доказательств)',r.independence_groups);
+    const rows=r.source_rows?r.source_rows.map(rid=>relations.get(rid)):[r];
+    box.append(heading('Основания одной линии · '+rows.length));
+    for(const raw of rows){
+      const card=element('article','source-reading');card.dataset.sourceRow=raw.relationship_id;
+      card.append(element('strong','',raw.relationship_id+' · '+raw.person_a_id+' → '+raw.person_b_id),badge(raw.status));
+      field(card,'Чтение и оценка источника',raw.rationale);
+      for(const cid of list(raw.claim_ids)){const c=claims.get(cid);if(c)card.append(claimCard(c));}
+      const context=raw.rationale+' '+list(raw.claim_ids).map(cid=>claims.get(cid)?.claim_text||'').join(' ');
+      sourceButtons(card,list(raw.supporting_artifact_ids),context);sourceButtons(card,list(raw.contradicting_artifact_ids),context,true);
+      field(card,'Группы происхождения (не число независимых доказательств)',raw.independence_groups);box.append(card);
+    }
+    if(r.source_rows)box.append(element('p','tiny','Повторные строки не создают дополнительные линии. Статус исходного документа относится к указанным в нём записям; рабочее объединение карточек не повышает доказательность родства.'));
     announce('Выбрана линия '+id);
   }
   function selectIdentity(cid,focus=false){
@@ -336,9 +376,9 @@
   }
   function nearestIds(id){
     const result=new Set([id]);
-    for(const r of D.relationships){if(r.person_a_id===id)result.add(r.person_b_id);if(r.person_b_id===id)result.add(r.person_a_id);}
-    const ps=D.relationships.filter(r=>isParent(r)&&r.person_b_id===id).map(r=>r.person_a_id);
-    for(const r of D.relationships)if(isParent(r)&&ps.includes(r.person_a_id))result.add(r.person_b_id);
+    for(const r of graphRelations()){if(r.person_a_id===id)result.add(r.person_b_id);if(r.person_b_id===id)result.add(r.person_a_id);}
+    const ps=graphRelations().filter(r=>isParent(r)&&r.person_b_id===id).map(r=>r.person_a_id);
+    for(const r of graphRelations())if(isParent(r)&&ps.includes(r.person_a_id))result.add(r.person_b_id);
     return result;
   }
   function questionPreview(q){const b=button(q.issue_id+' · '+q.question,()=>selectQuestion(q.issue_id),'question-preview');b.dataset.questionButton=q.issue_id;return b;}
@@ -407,16 +447,28 @@
   }
 
   function intro(){
-    const box=setDetails('Проверка понимания пакета');
-    box.append(element('h2','','Связи видны. Основания — рядом.'));
-    const stats=element('div','intro-stats');for(const [num,label]of [[D.people.length,'записи кандидатов'],[D.relationships.length,'родственных линий'],[D.meta.counts.hypotheses,'гипотез из схемы']]){const s=element('div');s.append(element('div','intro-number',num),element('small','',label));stats.append(s);}box.append(stats);
+    const box=setDetails('Семейная ревизия 399 · EXT-0003');
+    box.append(element('h2','','Куликовы. Семейная схема'));
+    const stats=element('div','intro-stats');for(const [num,label]of [[70,'карточек'],[98,'различных связей'],[8,'рабочих объединений']]){const s=element('div');s.append(element('div','intro-number',num),element('small','',label));stats.append(s);}box.append(stats);
     box.append(element('p','muted','Выберите человека, чтобы увидеть его события и версии, или линию — чтобы прочитать основание связи. Кнопка источника откроет страницу документа рядом с деревом.'));
-    box.append(element('div','notice','Кандидаты остаются отдельными записями. Пунктир «≈» показывает только возможное тождество. Отсутствие родственного моста не заполнено догадками.'));
+    box.append(element('div','notice','Рабочие объединения и исключения сохранены из ревизии 399. В карточках доступны отдельные чтения источников; объединение не доказывает тождества. Закрытые биографии обезличены.'));
+    box.append(button('Что установлено в EXT-0003',selectResearch));
+    box.append(button('Александра Сергеевна · архивное дело',()=>selectPerson('P-0029',true)));
+    box.append(button('Андрей Иванович · жена в документе',()=>selectPerson('P-0086',true)));
     box.append(heading('С чего начать проверку'));
     const prioritized=[...D.meta.question_priority.map(id=>issues.get(id)).filter(Boolean),...openQuestions].filter((q,i,all)=>all.findIndex(v=>v.issue_id===q.issue_id)===i).slice(0,3);
     for(const q of prioritized)box.append(questionPreview(q));
     box.append(button('Все открытые вопросы · '+openQuestions.length,()=>setMode('questions')));
     if(D.meta.warnings.length){box.append(heading('Ограничения сборки'));for(const w of D.meta.warnings)box.append(element('p','tiny',w));}
+  }
+  function selectResearch(){
+    const box=setDetails('Результаты EXT-0003');box.append(element('h2','','Приход, архивные наводки и линия Куликовых'));
+    box.append(element('p','','Мохровка документально относится к приходу Казанской церкви села Волжанка на 1912 год. Отождествление с семейной Мокровкой высоковероятно; семейная принадлежность к приходу ещё проверяется.'));
+    for(const id of ['C-0283','C-0284','C-0285','C-0286','C-0287'])if(claims.has(id))box.append(claimCard(claims.get(id)));
+    box.append(heading('Что остаётся семейными сведениями'));
+    box.append(element('p','','Три перехода отец → сын в линии Куликовых сохраняют статус семейной гипотезы. Архивные дела для Александры и Михаила найдены в описях; сами записи об их рождении ещё не прочитаны.'));
+    box.append(button('Александра Сергеевна',()=>selectPerson('P-0029',true)),button('Михаил Никандрович',()=>selectPerson('P-0020',true)),button('Андрей Иванович и Анна Петровна',()=>{setMode('family',false);selectRelation('R-0048');fitBox(boundingNodes(['P-0086','P-0088'],100),.65);}));
+    announce('Открыты результаты EXT-0003');
   }
   function catalog(mode){
     const area=$('catalog-area');area.replaceChildren();
@@ -434,7 +486,9 @@
   }
   function setMode(mode,focus=true){
     state.mode=mode;state.allowed=null;
-    const graphMode=mode==='tree'||mode==='compare';$('graph-area').hidden=!graphMode;$('catalog-area').hidden=graphMode;
+    const graphMode=mode==='family'||mode==='tree'||mode==='compare';$('graph-area').hidden=!graphMode;$('catalog-area').hidden=graphMode;
+    $('identity-toggle').disabled=mode==='family';
+    $('identity-label').textContent=mode==='family'?'Версии тождества — в карточках':'Возможное тождество · '+D.identities.length;
     $('workspace').classList.toggle('compare',mode==='compare');
     document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.mode===mode);b.setAttribute('aria-pressed',b.dataset.mode===mode?'true':'false');});
     if(!graphMode){catalog(mode);return;}
@@ -442,7 +496,11 @@
     if(mode==='compare'&&D.comparison?.artifact_id){
       const box=setDetails('Реконструкция и исходная схема');box.append(element('h2','',D.comparison.title||'Сверка семейной схемы'),element('p','muted','Слева сохранены линии семейной схемы и их статусы. Её скан исключён из открытой копии, поскольку содержит сведения о младших поколениях. Нажмите линию, чтобы увидеть доступное основание.'));
       openSource(D.comparison.artifact_id);requestAnimationFrame(()=>{fitImage();focusComparisonPage();});
-    } else if(focus){if(state.groups.length)requestAnimationFrame(()=>focusGroup(state.groups[0].id));}
+    } else if(focus){if(state.groups.length)requestAnimationFrame(()=>{if(mode==='family')startFamilyView();else focusGroup(state.groups[0].id);});}
+  }
+  function startFamilyView(){
+    const rect=$('graph-viewport').getBoundingClientRect(), n=state.nodes.get('P-0020')||state.nodes.values().next().value;
+    if(!n)return;state.scale=.5;state.x=rect.width/2-(n.x+n.w/2)*state.scale;state.y=35;applyTransform();
   }
 
   // Drag and wheel handlers are local and never persist edits to the research data.
@@ -458,7 +516,7 @@
   installPanZoom($('graph-viewport'),(dx,dy)=>{state.x+=dx;state.y+=dy;applyTransform();},zoom);
   installPanZoom($('image-viewport'),(dx,dy)=>{state.imageX+=dx;state.imageY+=dy;imageTransform();},zoomImage);
   $('graph-viewport').addEventListener('keydown',event=>{const moves={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]};if(moves[event.key]){event.preventDefault();state.x+=moves[event.key][0];state.y+=moves[event.key][1];applyTransform();}if(event.key==='+'||event.key==='=')zoom(1.2);if(event.key==='-')zoom(1/1.2);});
-  $('zoom-out').addEventListener('click',()=>zoom(1/1.25));$('zoom-in').addEventListener('click',()=>zoom(1.25));$('fit-all').addEventListener('click',()=>{if(state.mode!=='tree'&&state.mode!=='compare')setMode('tree',false);state.allowed=null;renderGraph();fitAll();});
+  $('zoom-out').addEventListener('click',()=>zoom(1/1.25));$('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-half').addEventListener('click',()=>zoom(.5/state.scale));$('fit-all').addEventListener('click',()=>{if(!['family','tree','compare'].includes(state.mode))setMode('family',false);state.allowed=null;renderGraph();fitAll();});
   $('nearest').addEventListener('click',()=>{if(!state.selectedPerson)return;state.allowed=nearestIds(state.selectedPerson);renderGraph();fitAll();announce('Показаны ближайшие родственники по записанным связям; предполагаемые родители учитываются с исходным статусом.');});
   $('clear-focus').addEventListener('click',()=>{state.allowed=null;renderGraph();fitAll();});
   $('identity-toggle').addEventListener('change',renderGraph);
@@ -467,10 +525,12 @@
   $('source-zoom-in').addEventListener('click',()=>zoomImage(1.4));$('source-zoom-out').addEventListener('click',()=>zoomImage(1/1.4));$('source-fit').addEventListener('click',fitImage);
   $('source-image').addEventListener('load',()=>{$('image-error').hidden=true;fitImage();});$('source-image').addEventListener('error',()=>{$('image-error').hidden=false;});
   document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+  $('research-button').addEventListener('click',selectResearch);
   $('person-search').addEventListener('input',event=>{
     const term=event.target.value.trim().toLocaleLowerCase('ru').replace(/ё/g,'е'),out=$('search-results');out.replaceChildren();
     if(!term){out.hidden=true;return;}
-    const matches=D.people.filter(p=>[p.person_id,p.preferred_label,p.names_as_written,p.normalized_name_variants].join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е').includes(term));
+    const searchPeople=state.mode==='family'?D.people.filter(p=>D.working.cards[p.person_id]?.visible):D.people;
+    const matches=searchPeople.filter(p=>familyMembers(p.person_id).flatMap(id=>{const m=people.get(id);return [m.person_id,m._editor_id,m.preferred_label,m._family_label,m.names_as_written,m.normalized_name_variants];}).join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е').includes(term));
     for(const p of matches.slice(0,30)){const b=button(p.person_id+' · '+p.preferred_label,()=>{out.hidden=true;event.target.value=p.person_id;selectPerson(p.person_id,true);});b.setAttribute('role','option');b.dataset.searchPerson=p.person_id;out.append(b);}
     if(!matches.length)out.append(element('p','tiny','В текущем реестре совпадений нет.'));out.hidden=false;
   });
@@ -479,33 +539,33 @@
   $('about-button').addEventListener('click',()=>{
     const box=$('about-content');box.replaceChildren();box.className='dialog-content';
     box.append(element('p','',`Общедоступная копия tree-01. Исходная сборка: ${D.meta.build_id}.`));
-    box.append(element('p','','Имена и биографические поля части родственников скрыты. Это правило публикации; оно не утверждает, что человек жив или умер. Связи, статусы и версии тождества сохранены без слияния кандидатов.'));
+    box.append(element('p','','Имена и биографические поля части родственников скрыты. Это правило публикации; оно не утверждает, что человек жив или умер. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Исходные 92 записи и 107 строк доступны отдельно, с сохранением оценок источников.'));
     box.append(element('p','','Для исправления укажите ID человека, линии, утверждения или источника и его основание. Следующая публикация готовится из нового завершённого снимка по README репозитория.'));
     const link=element('a','','Порядок обновления и сведения о версии');link.href='../README.md';box.append(link);
     $('about-dialog').showModal();
   });
   $('close-about').addEventListener('click',()=>$('about-dialog').close());
-  $('case-label').textContent=D.meta.tree_id+' / семейное дело';$('page-title').textContent=D.meta.display_name+' · карта связей';
+  $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0003';$('page-title').textContent='Куликовы · карта связей';
   const date=new Intl.DateTimeFormat('ru-RU',{timeZone:D.meta.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(D.meta.built_at));
   $('built-date').textContent='Данные от '+date+' · '+D.meta.timezone;$('built-date').title=D.meta.built_at+' · '+D.meta.fingerprint;
   $('package-label').textContent=D.meta.public_export.named_people+' открытых · '+D.meta.public_export.anonymised_people+' обезличены';
-  $('identity-label').textContent='Возможное тождество · '+D.identities.length;
+  $('identity-label').textContent='Версии тождества — в карточках';$('identity-toggle').disabled=true;
   $('questions-button').textContent='Открытые вопросы · '+openQuestions.length;$('sources-button').textContent='Источники · '+D.artifacts.length;
   $('compare-button').textContent=D.comparison?.title||'Сверка со схемой';$('compare-button').disabled=!D.comparison?.artifact_id;
   $('confirmed-count').textContent='('+D.relationships.filter(r=>/corroborated/.test(r.status)).length+')';
-  $('footer-stats').textContent=`${D.people.length} записей · ${D.relationships.length} родственных линий · ${D.claims.length} утверждения`;
+  $('footer-stats').textContent=`70 карточек · 98 связей · ${D.people.length} исходные записи / ${D.relationships.length} строк`;
   let previousViewport=null;
   new ResizeObserver(()=>{
     const rect=$('graph-viewport').getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     if(state.mode==='compare')focusComparisonPage();
     else if(state.selectedPerson&&state.nodes.has(state.selectedPerson)){if(state.allowed)fitAll();else centerPerson(state.selectedPerson);}
-    else if(state.selectedRelation){const r=relations.get(state.selectedRelation);if(state.nodes.has(r.person_a_id)&&state.nodes.has(r.person_b_id))fitBox(boundingNodes([r.person_a_id,r.person_b_id],80));}
+    else if(state.selectedRelation){const r=displayRelation(state.selectedRelation);if(r&&state.nodes.has(r.person_a_id)&&state.nodes.has(r.person_b_id))fitBox(boundingNodes([r.person_a_id,r.person_b_id],80));}
     else if(previousViewport){state.x+=(rect.width-previousViewport.width)/2;state.y+=(rect.height-previousViewport.height)/2;applyTransform();}
     previousViewport={width:rect.width,height:rect.height};
     if(state.source)fitImage();
   }).observe($('graph-viewport'));
-  intro();renderGraph();requestAnimationFrame(()=>{if(state.groups.length)focusGroup(state.groups[0].id);});
+  intro();renderGraph();requestAnimationFrame(startFamilyView);
   // Only a read-only diagnostic for local QA; no mutation or network API is exposed.
   Object.defineProperty(window,'viewerDiagnostics',{value:Object.freeze({snapshot:()=>({mode:state.mode,people:[...state.nodes.keys()],relationships:state.edges.map(r=>r.relationship_id),identities:D.identities.map(e=>e.claim_id),groups:state.groups.map(g=>({id:g.id,members:[...g.members]})),selectedPerson:state.selectedPerson,selectedRelation:state.selectedRelation,selectedIdentity:state.selectedIdentity,source:state.source,scale:state.scale,translation:[state.x,state.y],imageScale:state.imageScale})}),writable:false});
 })();

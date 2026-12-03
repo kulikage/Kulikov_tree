@@ -1,32 +1,31 @@
 {
   "tree_id": "tree-01",
   "display_name": "Куликов",
-  "exported_at": "2026-11-13T15:40:44.930821+00:00",
-  "source_checkpoint": "checkpoints/EXT-0002-after",
-  "checkpoint_created_at": "2026-11-13T14:10:00.254564+00:00",
-  "source_build_id": "20261113140744-db25205dd8-cd4b5c8",
-  "source_built_at": "2026-11-13T14:07:44+00:00",
-  "source_html_sha256": "a08abbc7f26229f5b8f33026a23a9b0c9051b62320691ad85104ee11be63c2b6",
-  "checkpoint_manifest_sha256": "db8c8a066380da032435d7c4dc550b3faa16ff0aa30d553a9b5c58a562112c1b",
+  "exported_at": "2026-12-03T03:53:22.516648+00:00",
+  "source_checkpoint": "EXT-0003 / family revision 399",
+  "checkpoint_created_at": "2026-12-02T22:32:46.955063+00:00",
+  "source_build_id": "20261202224540-5176e0fb9a-0073751",
+  "source_built_at": "2026-12-02T22:45:40+00:00",
+  "source_html_sha256": "77c462abc8ef9713b5905b43daecb333c72571c9e24a6a2c7e7c107082d12d34",
   "counts": {
-    "people": 54,
-    "relationships": 50,
+    "people": 92,
+    "relationships": 107,
     "identities": 24,
-    "claims": 151,
-    "artifacts": 73,
-    "hypotheses": 39,
-    "open_questions": 20
+    "claims": 291,
+    "artifacts": 93,
+    "hypotheses": 96,
+    "open_questions": 23
   },
   "privacy": {
-    "anonymised_people": 28,
-    "named_people": 26
+    "named_people": 31,
+    "anonymised_people": 61
   },
   "excluded": [
-    "Полные частные реестры, журналы, заметки и контрольные точки",
-    "Сканы семейной схемы и фотографии с неустановленными людьми",
-    "Частные сведения о передатчиках и авторах материалов",
-    "Не прошедшие проверку документы и встроенные данные",
-    "Все материалы tree-02"
+    "Полный частный экспорт, пользовательский JSON и история редактора",
+    "Закрытые имена, даты, биографии младших поколений",
+    "Новые сканы, переписка и письма в архивы",
+    "Рабочие журналы, контрольные точки, локальные пути и служебные данные",
+    "Все материалы второго дерева"
   ],
   "genealogy_changed": false,
   "identity_merges": false,
@@ -217,5 +216,27 @@
       "bytes": 151312,
       "source_sha256": "3b6bb1cb1a2925b14d0011f97dadf744a19d873cebfede6fe59827b142f97fda"
     }
+  },
+  "source_export_sha256": "ee4d1e6e40599abceaae5ba5a3ed6d3ed34cbdf66f2b5e82ecc14d312df3bc39",
+  "source_history_sha256": "8e5628c2c27bd33f4501d72eb703ee6f8761e7358ca993036fc9f593527df662",
+  "presentation_source_sha256": "f53622cde7e64b8fafa626e9b5e9a9b9b56e78824f3decbf9adf78459ad3a446",
+  "family_view": {
+    "cards": 70,
+    "distinct_relationships": 98,
+    "active_source_rows": 100,
+    "raw_people": 92,
+    "raw_relationship_rows": 107,
+    "excluded_working_cards": 8
+  },
+  "working_identity_groups": 8,
+  "new_media_files": 0,
+  "layout": {
+    "manual_anchor_count": 10,
+    "editor_unit_scale": 1.6,
+    "generation_direction": "down",
+    "card_size": [
+      280,
+      180
+    ]
   }
 }

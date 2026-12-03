@@ -4,3 +4,17 @@
 @media(max-width:760px){.masthead{gap:10px;padding:12px}.brand-mark{width:34px;height:34px;font-size:25px}.heading h1{font-size:23px}.build-meta{font-size:9px}.build-meta #built-date{display:none}.eyebrow{font-size:9px}.app-nav{padding:0 10px;flex-wrap:wrap;gap:4px}.app-nav nav{width:100%;justify-content:space-between;gap:7px}.nav-tab{padding:11px 0 8px;font-size:11px}.search-box{width:100%;margin:3px 0 7px}.search-results{width:100%;top:36px}.toolbar{padding:7px 10px;gap:6px}.toolbar button{font-size:10px;padding:5px 7px}.check{font-size:10px}.workspace,.workspace.has-source,.workspace.compare{grid-template-columns:1fr;grid-template-rows:minmax(200px,1fr) minmax(0,42%)}.inspector{border-left:0;border-top:1px solid var(--line)}.has-source .details,.compare .details{display:none}.inspector-top{min-height:30px;padding:7px 12px}.details{padding:13px}.details h2{font-size:21px}.legend{padding:6px 10px;font-size:9px;gap:5px 12px}.legend p{display:none}.graph-hint{font-size:8px;left:7px;bottom:5px}.app-footer{padding:5px 10px;font-size:9px;gap:8px}.catalog-area{padding:18px}.catalog-grid{grid-template-columns:1fr}.source-meta{padding:7px 12px 2px}.source-caption{margin:2px 0 5px}.group-strip{padding:6px 9px;min-height:36px}.graph-message{left:9px;top:9px;font-size:10px;max-width:85%}}
 
 .home-link{color:var(--green,#365345);text-decoration:none;display:flex;align-items:center;gap:9px;font-size:30px}.home-link span{font:12px system-ui}.public-notice{margin:0;padding:9px 25px;background:#f4eedf;color:#5a4c32;font-size:13px;line-height:1.5}.public-notice a{color:inherit}.source-caption{line-height:1.5}@media(max-width:700px){.public-notice{padding:8px 12px}.home-link span{display:none}}
+
+/* Family revision: larger cards; stable stroke widths remain legible at 50%. */
+.family-graph .node .node-name{font-size:22px}
+.family-graph .node .node-event{font-size:14px}
+.family-graph .node .node-foot{font-size:12px}
+.family-graph .edge .edge-line{vector-effect:non-scaling-stroke;stroke-width:1.5;stroke-linejoin:round;opacity:.72}
+.family-graph .edge .edge-hit{vector-effect:non-scaling-stroke;stroke-width:10}
+.family-graph .edge.selected .edge-line,.family-graph .edge:hover .edge-line{stroke-width:3;opacity:1}
+.family-graph .edge .edge-label,.family-graph .edge .label-bg{opacity:0;pointer-events:none}
+.family-graph .edge.selected .edge-label,.family-graph .edge:hover .edge-label,.family-graph .edge:focus .edge-label,.family-graph .edge.selected .label-bg,.family-graph .edge:hover .label-bg,.family-graph .edge:focus .label-bg{opacity:1}
+.family-graph .edge .edge-label{font-size:16px}
+.source-reading{padding:12px;margin:12px 0;border:1px solid var(--line,#d8dfd5);border-radius:10px;background:#fafbf7}
+.source-reading>.badge{display:block;width:fit-content;margin:8px 0}
+.nav-tab:disabled{opacity:.55}
