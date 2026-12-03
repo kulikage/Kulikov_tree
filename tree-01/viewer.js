@@ -353,6 +353,8 @@
     if(!state.nodes.has(id)){state.allowed=null;if(state.mode==='compare')setMode('tree',false);renderGraph();}
     state.selectedPerson=id;state.selectedRelation=null;state.selectedIdentity=null;markSelection();
     const p=people.get(id),memberIds=familyMembers(id),box=setDetails('Карточка человека · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',personLabel(id)));
+    if(memberIds.includes('P-0087')) showIvanCandidates(box);
+    if(ivanCandidates.includes(id)) box.append(element('p','notice question','Архивный кандидат. Связь с семейным Иваном, его детьми и кожевенным делом требует подтверждения.'),personButton('P-0087','Семейная карточка · '));
     if(p._family_label_note&&state.mode==='family')box.append(element('p','tiny',p._family_label_note));
     if(requested!==id)box.append(element('p','tiny','Запрошена '+requested+'; показана её рабочая семейная группа '+id+'.'));
     const qs=[...new Map(memberIds.flatMap(questionsForPerson).map(q=>[q.issue_id,q])).values()];
@@ -372,7 +374,7 @@
     field(box,'Фамилия после замужества',p.married_surname);field(box,'Девичья фамилия — сообщена отдельно',p.maiden_surname);
     field(box,'Рождение — по реестру, со всеми версиями',p.birth_estimate);
     field(box,'Смерть — только если указана в реестре',p.death_estimate||'Не установлена');
-    field(box,'Жизненный статус',({unknown:'Неизвестен',deceased:'Умер(ла) — по источникам, указанным в утверждениях',living:'Жив(а) — по сведениям дела'}[p.living_status]||p.living_status));
+    field(box,'Жизненный статус',({unknown:'Неизвестен','presumed-deceased':'Предположительно умер(ла), дата и обстоятельства требуют проверки',deceased:'Умер(ла) — по источникам, указанным в утверждениях',living:'Жив(а) — по сведениям дела'}[p.living_status]||p.living_status));
     field(box,'Места как записано',p.places);field(box,'Военная/социальная характеристика',p.occupation_or_status);field(box,'Замечания',p.notes);
     const cs=[...new Map(memberIds.flatMap(claimsForPerson).map(c=>[c.claim_id,c])).values()],bio=cs.filter(c=>c.claim_type!=='relationship'&&!identities.has(c.claim_id));
     box.append(heading('События и проверяемые утверждения'));
@@ -492,12 +494,12 @@
   }
 
   function intro(){
-    const box=setDetails('Семейная ревизия 399 · EXT-0003');
+    const box=setDetails('Семейная ревизия 399 · EXT-0004');
     box.append(element('h2','','Куликовы. Семейная схема'));
     const stats=element('div','intro-stats');for(const [num,label]of [[70,'карточек'],[98,'различных связей'],[8,'рабочих объединений']]){const s=element('div');s.append(element('div','intro-number',num),element('small','',label));stats.append(s);}box.append(stats);
     box.append(element('p','muted','Выберите человека, чтобы увидеть его события и версии, или линию — чтобы прочитать основание связи. Кнопка источника откроет страницу документа рядом с деревом.'));
     box.append(element('div','notice','Рабочие объединения и исключения сохранены из ревизии 399. В карточках доступны отдельные чтения источников; объединение не доказывает тождества.'));
-    box.append(button('Что установлено в EXT-0003',selectResearch));
+    box.append(button('EXT-0004 · Витошенковы и Иван Куликов',latestResearch));
     box.append(button('Александра Сергеевна · архивное дело',()=>selectPerson('P-0029',true)));
     box.append(button('Андрей Иванович · жена в документе',()=>selectPerson('P-0086',true)));
     box.append(heading('С чего начать проверку'));
@@ -505,6 +507,31 @@
     for(const q of prioritized)box.append(questionPreview(q));
     box.append(button('Все открытые вопросы · '+openQuestions.length,()=>setMode('questions')));
     if(D.meta.warnings.length){box.append(heading('Ограничения сборки'));for(const w of D.meta.warnings)box.append(element('p','tiny',w));}
+  }
+  const ivanCandidates = ['P-0093','P-0094','P-0095'];
+  function showIvanCandidates(box) {
+    box.append(heading('Три архивные карточки для сравнения'));
+    box.append(element('p','notice question','Кандидаты. У Ивана Алексеевича из Богоявленской волости совпадает волость с семейным Надеждино. Деревня, родство с Андреем и кожевенное дело в его карточке не указаны.'));
+    for(const id of ivanCandidates) box.append(personButton(id));
+  }
+  function latestResearch() {
+    const box=setDetails('Исследование EXT-0004');
+    box.append(element('h2','','Витошенковы и Иван Куликов'));
+    box.append(heading('Мирон, Борис и две Ефросиньи'));
+    box.append(element('p','','В донесении Мирон Сергеевич Виташенков указан как уроженец Мокровки, 1891 года рождения. В графе о жене читаются «Борисовна» и «Беляевский с/с». Донесение Бориса Мироновича Ветошенкова называет его мать Ефросиньей Борисовной.'));
+    box.append(element('p','notice question','Гипотеза. Чтобы связать жену Мирона с матерью Бориса, нужен акт рождения Бориса с обоими родителями. Ефросинья Никифоровна, которую семья называет матерью Мирона, относится к старшему поколению.'));
+    sourceButtons(box,['A-0094','A-0095']);
+    box.append(heading('Родители и дети в Волжанке'));
+    box.append(element('p','','В карточке Ивана № 313 Александра Данилова названа его сестрой. В описи Казанского прихода найдены дела для пяти предполагаемых детей. Самих записей о рождении пока нет.'));
+    box.append(element('p','','ГАСО, ф. 637, оп. 2. Мирон — д. 757 (1891), Аксинья — д. 1210 (1898), Александра — д. 2451 (1908), Иван — д. 2732 (1910), Анна — д. 3400 (1916). Для Мирона нужен раздел о родившихся, для венчания его предполагаемых родителей — д. 746, часть II. У Анны «г. Саратов» указан без события.'));
+    sourceButtons(box,['A-0097','A-0098','A-0099','A-0100']);
+    box.append(personButton('P-0087','Семейная карточка · '));
+    showIvanCandidates(box);
+    box.append(heading('Где искать сведения о кожевенном деле'));
+    box.append(element('p','','Первая проверка — ЦГАСО, ф. 150, оп. 4, д. 411-е, заявления владельцев за 1903 год, буква К. Родство может установить запись о рождении Андрея около 1910 года с именами родителей.'));
+    sourceButtons(box,['A-0101','A-0106','A-0107','A-0108']);
+    box.append(button('Предыдущее исследование · EXT-0003',selectResearch));
+    announce('Открыто исследование EXT-0004');
   }
   function selectResearch(){
     const box=setDetails('Результаты EXT-0003');box.append(element('h2','','Приход, архивные наводки и линия Куликовых'));
@@ -572,11 +599,11 @@
   $('source-zoom-in').addEventListener('click',()=>zoomImage(1.4));$('source-zoom-out').addEventListener('click',()=>zoomImage(1/1.4));$('source-fit').addEventListener('click',fitImage);
   $('source-image').addEventListener('load',()=>{$('image-error').hidden=true;fitImage();});$('source-image').addEventListener('error',()=>{$('image-error').hidden=false;});
   document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-  $('research-button').addEventListener('click',selectResearch);
+  $('research-button').addEventListener('click',latestResearch);
   $('person-search').addEventListener('input',event=>{
     const term=event.target.value.trim().toLocaleLowerCase('ru').replace(/ё/g,'е'),out=$('search-results');out.replaceChildren();
     if(!term){out.hidden=true;return;}
-    const searchPeople=state.mode==='family'?D.people.filter(p=>D.working.cards[p.person_id]?.visible):D.people;
+    const searchPeople=state.mode==='family'?D.people.filter(p=>D.working.cards[p.person_id]?.visible||ivanCandidates.includes(p.person_id)):D.people;
     const matches=searchPeople.filter(p=>familyMembers(p.person_id).flatMap(id=>{const m=people.get(id);return [m.person_id,m._editor_id,m.preferred_label,m._family_label,m.names_as_written,m.normalized_name_variants];}).join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е').includes(term));
     for(const p of matches.slice(0,30)){const b=button(p.person_id+' · '+p.preferred_label,()=>{out.hidden=true;event.target.value=p.person_id;selectPerson(p.person_id,true);});b.setAttribute('role','option');b.dataset.searchPerson=p.person_id;out.append(b);}
     if(!matches.length)out.append(element('p','tiny','В текущем реестре совпадений нет.'));out.hidden=false;
@@ -586,21 +613,21 @@
   $('about-button').addEventListener('click',()=>{
     const box=$('about-content');box.replaceChildren();box.className='dialog-content';
     box.append(element('p','',`Общедоступная копия tree-01. Исходная сборка: ${D.meta.build_id}.`));
-    box.append(element('p','','Имена и известные даты доступны на всех карточках. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Исходные 92 записи и 107 строк доступны отдельно, с сохранением оценок источников.'));
+    box.append(element('p','','Имена и известные даты доступны на всех карточках. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Доступны 95 исходных записей и 107 строк, с сохранением оценок источников.'));
     box.append(element('p','','Для исправления укажите ID человека, линии, утверждения или источника и его основание. Следующая публикация готовится из нового завершённого снимка по README репозитория.'));
     const link=element('a','','Порядок обновления и сведения о версии');link.href='../README.md';box.append(link);
     $('about-dialog').showModal();
   });
   $('close-about').addEventListener('click',()=>$('about-dialog').close());
-  $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0003';$('page-title').textContent='Куликовы · карта связей';
-  const date=new Intl.DateTimeFormat('ru-RU',{timeZone:D.meta.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(D.meta.built_at));
-  $('built-date').textContent='Данные от '+date+' · '+D.meta.timezone;$('built-date').title=D.meta.built_at+' · '+D.meta.fingerprint;
-  $('package-label').textContent=D.meta.public_export.named_people+' исходные записи';
+  $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0004';$('page-title').textContent='Куликовы · карта связей';
+  const date=new Intl.DateTimeFormat('ru-RU',{timeZone:D.meta.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(D.meta.research_updated_at||D.meta.built_at));
+  $('built-date').textContent='Данные от '+date+' · '+D.meta.timezone;$('built-date').title=D.meta.research_updated_at||D.meta.built_at;
+  $('package-label').textContent=D.meta.public_export.named_people+' исходных записей';
   $('identity-label').textContent='Версии тождества — в карточках';$('identity-toggle').disabled=true;
   $('questions-button').textContent='Открытые вопросы · '+openQuestions.length;$('sources-button').textContent='Источники · '+D.artifacts.length;
   $('compare-button').textContent=D.comparison?.title||'Сверка со схемой';$('compare-button').disabled=!D.comparison?.artifact_id;
   $('confirmed-count').textContent='('+D.relationships.filter(r=>/corroborated/.test(r.status)).length+')';
-  $('footer-stats').textContent=`70 карточек · 98 связей · ${D.people.length} исходные записи / ${D.relationships.length} строк`;
+  $('footer-stats').textContent=`70 карточек · 98 связей · ${D.people.length} исходных записей / ${D.relationships.length} строк`;
   let previousViewport=null;
   new ResizeObserver(()=>{
     const rect=$('graph-viewport').getBoundingClientRect();
@@ -613,6 +640,7 @@
     if(state.source)fitImage();
   }).observe($('graph-viewport'));
   intro();renderGraph();requestAnimationFrame(startFamilyView);
+  if(location.hash==='#ext-0004') latestResearch();
   // Only a read-only diagnostic for local QA; no mutation or network API is exposed.
   Object.defineProperty(window,'viewerDiagnostics',{value:Object.freeze({snapshot:()=>({mode:state.mode,people:[...state.nodes.keys()],relationships:state.edges.map(r=>r.relationship_id),identities:D.identities.map(e=>e.claim_id),groups:state.groups.map(g=>({id:g.id,members:[...g.members]})),selectedPerson:state.selectedPerson,selectedRelation:state.selectedRelation,selectedIdentity:state.selectedIdentity,source:state.source,scale:state.scale,translation:[state.x,state.y],imageScale:state.imageScale})}),writable:false});
 })();

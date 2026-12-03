@@ -1,23 +1,23 @@
 {
   "tree_id": "tree-01",
   "display_name": "Куликов",
-  "exported_at": "2026-12-03T03:53:22.516648+00:00",
-  "source_checkpoint": "EXT-0003 / family revision 399",
-  "checkpoint_created_at": "2026-12-02T22:32:46.955063+00:00",
+  "exported_at": "2026-12-03T04:17:27.541296+00:00",
+  "source_checkpoint": "EXT-0004 / family revision 399",
+  "checkpoint_created_at": "2026-12-03T04:17:27.541296+00:00",
   "source_build_id": "20261202224540-5176e0fb9a-0073751",
   "source_built_at": "2026-12-02T22:45:40+00:00",
   "source_html_sha256": "77c462abc8ef9713b5905b43daecb333c72571c9e24a6a2c7e7c107082d12d34",
   "counts": {
-    "people": 92,
+    "people": 95,
     "relationships": 107,
     "identities": 24,
-    "claims": 291,
-    "artifacts": 93,
+    "claims": 313,
+    "artifacts": 110,
     "hypotheses": 96,
-    "open_questions": 23
+    "open_questions": 27
   },
   "privacy": {
-    "named_people": 92,
+    "named_people": 95,
     "anonymised_people": 0
   },
   "excluded": [
@@ -217,14 +217,14 @@
       "source_sha256": "3b6bb1cb1a2925b14d0011f97dadf744a19d873cebfede6fe59827b142f97fda"
     }
   },
-  "source_export_sha256": "ee4d1e6e40599abceaae5ba5a3ed6d3ed34cbdf66f2b5e82ecc14d312df3bc39",
+  "source_export_sha256": "295731c219159844bd01e29e72f5a534d0894f380af3accf73efa3bccfb84d4a",
   "source_history_sha256": "8e5628c2c27bd33f4501d72eb703ee6f8761e7358ca993036fc9f593527df662",
   "presentation_source_sha256": "f53622cde7e64b8fafa626e9b5e9a9b9b56e78824f3decbf9adf78459ad3a446",
   "family_view": {
     "cards": 70,
     "distinct_relationships": 98,
     "active_source_rows": 100,
-    "raw_people": 92,
+    "raw_people": 95,
     "raw_relationship_rows": 107,
     "excluded_working_cards": 8
   },
