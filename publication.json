@@ -23,7 +23,7 @@
   "excluded": [
     "Полный частный экспорт, пользовательский JSON и история редактора",
     "Частные биографические заметки и контактные данные",
-    "Новые сканы, переписка и письма в архивы",
+    "Полные частные комплекты, переписка и письма в архивы",
     "Рабочие журналы, контрольные точки, локальные пути и служебные данные",
     "Все материалы второго дерева"
   ],
@@ -215,6 +215,160 @@
       "sha256": "3b6bb1cb1a2925b14d0011f97dadf744a19d873cebfede6fe59827b142f97fda",
       "bytes": 151312,
       "source_sha256": "3b6bb1cb1a2925b14d0011f97dadf744a19d873cebfede6fe59827b142f97fda"
+    },
+    "tree-01/assets/50eeefbeb2f4d08b4dcb.jpg": {
+      "sha256": "50eeefbeb2f4d08b4dcb1c80c349b59371dc34188ea9e65c7801d7f596c36af0",
+      "bytes": 31069,
+      "source_sha256": "50eeefbeb2f4d08b4dcb1c80c349b59371dc34188ea9e65c7801d7f596c36af0",
+      "artifact_id": "A-0062",
+      "locator": "Бессмертный полк · 6 мая 2026"
+    },
+    "tree-01/assets/7b119e653a1ac0feceed.jpg": {
+      "sha256": "7b119e653a1ac0feceedbba0e050771199ad495fb3c4a2b832d4b1c990da5347",
+      "bytes": 112315,
+      "source_sha256": "4ffe739b8b6295a6b6ed4c4a0118f1a2d7807b465684308f073cd1a80ca0c4c2",
+      "artifact_id": "A-0094",
+      "locator": "ЦАМО · 58/977520/472 · кадр 310, строка 2"
+    },
+    "tree-01/assets/f1f0784af8c518cab41e.jpg": {
+      "sha256": "f1f0784af8c518cab41efcd85130fe352e748813ffee886b9ecf7acd1cc5c8e1",
+      "bytes": 51705,
+      "source_sha256": "0bc1e39665d7ef2903148f1e864383bf81b1608d720759d7580e81c8e4c7c20a",
+      "artifact_id": "A-0095",
+      "locator": "ЦАМО · 58/18002/561 · кадр 448, строка 29"
+    },
+    "tree-01/assets/a5ee2264c7da5f6ea45d.jpg": {
+      "sha256": "a5ee2264c7da5f6ea45d50396c997b89c40b37b45bfeab04197f18aa2f4fc4e6",
+      "bytes": 391039,
+      "source_sha256": "f901dec73a3b1fa4c63244e7aff63bc366fe9b5afe9e55898654955354833063",
+      "artifact_id": "A-0053",
+      "locator": "Выборгский РВК · 26 июня 1965 · поля 1–9"
+    },
+    "tree-01/assets/30bfa3cee6602271f6c9.jpg": {
+      "sha256": "30bfa3cee6602271f6c982074d698d66e9c731ccc9512a6150d650d5977d7d68",
+      "bytes": 58124,
+      "source_sha256": "0ba18a09de416c98f7e72fb0a0f44773c948afe5b68fd68695689703a267501e",
+      "artifact_id": "A-0049",
+      "locator": "ЦАМО · 58/977520/509 · кадр 176, строка 76"
+    },
+    "tree-01/assets/315dd8c686c679cfa6a7.jpg": {
+      "sha256": "315dd8c686c679cfa6a7445c9552b796a29ca895d39d679ad07ce79d042b1ba2",
+      "bytes": 107920,
+      "source_sha256": "af8dbab2ab4646d9081cfeabcec762d9aaffe51f0ddba28747d5c99589669a60",
+      "artifact_id": "A-0038",
+      "locator": "ЦАМО · 58/977520/29 · кадр 285, строка 12"
+    },
+    "tree-01/assets/b6802fbdbb0b1eb3ca83.jpg": {
+      "sha256": "b6802fbdbb0b1eb3ca83de11438fde306c7d7c6a4d405c1724c2cdfe8c5396ad",
+      "bytes": 71321,
+      "source_sha256": "e9677b6628c272d37c508e27b7306f0d3acf32ee65e9a9132e24b3fa17cea05e",
+      "artifact_id": "A-0072",
+      "locator": "ЦАМО · 58/818883/417 · кадр 83, строка 5"
+    },
+    "tree-01/assets/7ca1a98995b84e0f807b.jpg": {
+      "sha256": "7ca1a98995b84e0f807bdada6351dc6f107775983f6dabcdb9843edbbb6d0257",
+      "bytes": 140406,
+      "source_sha256": "4599a1c65aaee62871131c88dbdf2acce33698c79e3c4b0bb2311caf686dc240",
+      "artifact_id": "A-0058",
+      "locator": "ЦАМО · 58/977522/117 · кадр 490, поля 1–7"
+    },
+    "tree-01/assets/ec041a69ada71123cda6.jpg": {
+      "sha256": "ec041a69ada71123cda62c7e3c3a7adaf9e528db21ac1797486fe022e90b7e54",
+      "bytes": 48858,
+      "source_sha256": "01b1050e08cff47622dd0f06e5f4b315f3e2e880e7c51545092478a68cd432ab",
+      "artifact_id": "A-0059",
+      "locator": "ЦАМО · 58/977522/117 · оборот, поля 12–13"
+    },
+    "tree-01/assets/67e94fcb8c96f98731f1.jpg": {
+      "sha256": "67e94fcb8c96f98731f181b70b6f105d31cfc8b4d6c91d195edd46f6680b9941",
+      "bytes": 248116,
+      "source_sha256": "55e563bebf04ad645e6a5a5aa258221710fa5156820f530731f6839f6931d790",
+      "artifact_id": "A-0097",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 757 · PDF 18"
+    },
+    "tree-01/assets/da9e7f185cc0088ed866.jpg": {
+      "sha256": "da9e7f185cc0088ed866ca7258a548b7e761e41e913711141202d4e71839682b",
+      "bytes": 249365,
+      "source_sha256": "55e563bebf04ad645e6a5a5aa258221710fa5156820f530731f6839f6931d790",
+      "artifact_id": "A-0097",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 746 · PDF 15"
+    },
+    "tree-01/assets/f7035c2488fbb25f67fe.jpg": {
+      "sha256": "f7035c2488fbb25f67fe64919030db06321e11872e4a4b1b3d94c2692a16e7a4",
+      "bytes": 269233,
+      "source_sha256": "931c837067ee66feb7280f9ab7e29dc6013c54cfc2c42a1d091e31fd15009733",
+      "artifact_id": "A-0098",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 1210 · PDF 18"
+    },
+    "tree-01/assets/e84c653718c42ffb182e.jpg": {
+      "sha256": "e84c653718c42ffb182ed44d4c6edcaec693fc52fc47f1e161a5d51bf3405dd3",
+      "bytes": 229239,
+      "source_sha256": "7502e56d01300fdbc1f1224968d9b60b85bd63bc90d373a1887cfcbc86a3d4a4",
+      "artifact_id": "A-0081",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 2451 · PDF 18"
+    },
+    "tree-01/assets/5fd599cb9da066fe8495.jpg": {
+      "sha256": "5fd599cb9da066fe8495fe094dbdc8d3cf2eff54315e9aeb6bca0d47eb10532f",
+      "bytes": 223464,
+      "source_sha256": "7502e56d01300fdbc1f1224968d9b60b85bd63bc90d373a1887cfcbc86a3d4a4",
+      "artifact_id": "A-0099",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 2732 · PDF 70"
+    },
+    "tree-01/assets/be45f02686b64e669666.jpg": {
+      "sha256": "be45f02686b64e6696665f2fcfdd50df22191a74035ef7a474c88cdcc004c3e6",
+      "bytes": 225737,
+      "source_sha256": "7502e56d01300fdbc1f1224968d9b60b85bd63bc90d373a1887cfcbc86a3d4a4",
+      "artifact_id": "A-0082",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 2841 · PDF 93"
+    },
+    "tree-01/assets/a6a8473b5b61b6dbd220.jpg": {
+      "sha256": "a6a8473b5b61b6dbd2203e76a166cb9d29f075479adf295e8a9407aacc7a39e2",
+      "bytes": 227829,
+      "source_sha256": "899843247550dfd6ce5f275d379e1f62bbfa93c60f00fc76baf842e1aaea3c08",
+      "artifact_id": "A-0100",
+      "locator": "ГАСО · ф. 637, оп. 2, д. 3400 · PDF 84"
+    },
+    "tree-01/assets/7d589a0b14742f90ce3f.jpg": {
+      "sha256": "7d589a0b14742f90ce3f73ec88c69c2f8b198f2cca3ab891125ae61054aa896d",
+      "bytes": 167193,
+      "source_sha256": "b70b3a07569d657729b7e88abed961c8ffec86773b3762aca0a09f6289be0dfc",
+      "artifact_id": "A-0083",
+      "locator": "ГАСО · ф. 637, оп. 41, д. 85 · PDF 22"
+    },
+    "tree-01/assets/bc14747de8959366b732.jpg": {
+      "sha256": "bc14747de8959366b732665229e0664b996a8fdcb9e6f829e67b576a63b868ae",
+      "bytes": 177319,
+      "source_sha256": "2992bfee2ff58f15efad98fe210d9b206c54210d6f578adf098c4aa22b7382ad",
+      "artifact_id": "A-0096",
+      "locator": "ГАСО · ф. 637, оп. 1, д. 730 · PDF 432"
+    },
+    "tree-01/assets/0a977e383b078385eda0.jpg": {
+      "sha256": "0a977e383b078385eda02d08e62f57a2b2a79b836521c2763d282e1db4709581",
+      "bytes": 176006,
+      "source_sha256": "2992bfee2ff58f15efad98fe210d9b206c54210d6f578adf098c4aa22b7382ad",
+      "artifact_id": "A-0096",
+      "locator": "ГАСО · ф. 637, оп. 1, д. 730 · PDF 433"
+    },
+    "tree-01/assets/20de7d239633afa69df2.jpg": {
+      "sha256": "20de7d239633afa69df2786fbc3d9910cb168e2e637fa01e34021799ab5cfdbf",
+      "bytes": 173017,
+      "source_sha256": "2992bfee2ff58f15efad98fe210d9b206c54210d6f578adf098c4aa22b7382ad",
+      "artifact_id": "A-0096",
+      "locator": "ГАСО · ф. 637, оп. 1, д. 738 · PDF 436"
+    },
+    "tree-01/assets/47b4455f5e9689d25f0c.jpg": {
+      "sha256": "47b4455f5e9689d25f0c0d3160227cf7b60408439d0f08b8d6f7a073c47a5011",
+      "bytes": 307862,
+      "source_sha256": "47b4455f5e9689d25f0c0d3160227cf7b60408439d0f08b8d6f7a073c47a5011",
+      "artifact_id": "A-0079",
+      "locator": "Справочная книга Саратовской епархии · 1912, с. 132, № 229"
+    },
+    "tree-01/assets/1f63ebd2068d9c457221.png": {
+      "sha256": "1f63ebd2068d9c457221afb8cb8098dda1c642170328b352d1d3b0a72d65cf7f",
+      "bytes": 166511,
+      "source_sha256": "0f785054d30dbef2eb1c55f7274fdb94500e6b869c2c56120d918b80b05cce5a",
+      "artifact_id": "A-0080",
+      "locator": "Балашовский уезд · фрагмент карты 1912 года"
     }
   },
   "source_export_sha256": "295731c219159844bd01e29e72f5a534d0894f380af3accf73efa3bccfb84d4a",
@@ -229,7 +383,7 @@
     "excluded_working_cards": 8
   },
   "working_identity_groups": 8,
-  "new_media_files": 0,
+  "new_media_files": 22,
   "layout": {
     "manual_anchor_count": 10,
     "editor_unit_scale": 1.6,
@@ -238,5 +392,10 @@
       280,
       180
     ]
+  },
+  "gallery": {
+    "entries": 44,
+    "portraits": 2,
+    "source": "tree-01/album.js"
   }
 }

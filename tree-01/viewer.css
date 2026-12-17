@@ -166,3 +166,69 @@
   .legend {display:grid;grid-template-columns:repeat(2,max-content);gap:4px 18px;justify-content:space-around}
   .legend button {margin:0;text-align:left}
 }
+
+/* Source material stays in its original aspect ratio. */
+.compact-graph .node .with-photo {font-size:16px}
+.paper-symbol {stroke:#35766c;fill:none;stroke-width:1.4}
+.selected .paper-symbol {stroke:#fff}
+.node .photo-question {fill:#905512;font:bold 12px Arial}
+.overview .paper-symbol,.overview .tree-photo,.overview .photo-question {display:none}
+.person-album {margin:12px 0 20px}
+.album-top,.album-header,.album-tools,#album-links,.album-filters {display:flex;align-items:center;gap:8px}
+.album-top,.album-header {justify-content:space-between}
+.album-top h3,.album-header h2 {margin:0}
+.album-top button {padding:5px 9px;font-size:12px}
+.album-tile {display:flex;align-items:center;text-align:left;overflow:hidden;gap:12px;margin:8px 0;width:100%;padding:9px;background:#fff;border:1px solid #d3ded4;border-radius:10px}
+.album-frame {height:94px;width:92px;flex:none;background:#f3f1e9;display:grid;place-items:center;border-radius:5px;overflow:hidden}
+.album-frame img {width:100%;height:100%;object-fit:contain;min-height:0;min-width:0}
+.album-tile[data-kind="Портрет"] .album-frame {height:115px}
+.album-copy {display:grid;gap:5px;min-width:0;line-height:1.35;font-size:12px;color:#5a655f;overflow-wrap:anywhere}
+.album-copy small,#album-info {font-size:11px;letter-spacing:.55px;text-transform:uppercase;color:#206257;font-weight:600}
+.album-copy strong {font-size:14px;color:#153f39}
+.album-tile[data-kind="Портрет"] .album-copy span {color:#895615}
+.person-album summary {cursor:pointer;color:#206257;font-weight:600;padding:7px 0}
+.album-filters {flex-wrap:wrap;margin-bottom:18px}
+.album-filters button {font-size:13px}
+.album-filters button[aria-pressed=true] {color:white;background:#21645b}
+.album-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(246px,100%),1fr));gap:16px}
+.album-grid .album-tile {margin:0;flex-direction:column;align-items:stretch;padding:12px;gap:14px}
+.album-grid .album-frame {width:100%;height:184px;background:#eeede7}
+.album-grid .album-copy {padding:0 4px 6px}
+.album-grid .album-copy strong {font:600 17px/1.25 Georgia,serif}
+.album-grid .album-tile:hover {border-color:#32726a}
+.album-frame:has(img.wide) {background:#edeae0}
+.album-frame img.wide {object-fit:cover;object-position:left center}
+.album-grid .album-frame img.wide {object-fit:contain}
+#album-dialog {width:min(1250px,96vw);height:94dvh;max-height:96dvh;max-width:98vw;border:0;padding:0;overflow:hidden;background:#fcfbf7;border-radius:13px}
+#album-dialog[open] {display:flex;flex-direction:column}
+#album-dialog::backdrop {background:#0b241fbb}
+.album-header {padding:11px 18px}
+.album-header h2 {font:500 22px/1.24 Georgia,serif;color:#183e39}
+#album-close {font-size:23px;line-height:1;padding:5px 10px}
+#album-stage {background:#233532;position:relative;overflow:hidden;flex:1;min-height:0;touch-action:none;cursor:grab;user-select:none}
+#album-stage.dragging {cursor:grabbing}
+#album-image {position:absolute;left:50%;top:50%;max-height:none;max-width:none;pointer-events:none;transform-origin:center}
+#album-error {text-align:center;color:white;padding:15px}
+.album-tools {justify-content:center;padding:9px 12px;background:#f1f4ee;border-bottom:1px solid #dde3db}
+.album-tools button {font-size:18px;padding:5px 11px;min-height:35px}
+#album-fit {font-size:13px}
+#album-page {font-variant-numeric:tabular-nums;min-width:50px;text-align:center}
+#album-next {margin-right:20px}
+.album-foot {padding:14px 20px;overflow:auto;max-height:28dvh}
+#album-note {margin:5px 0 9px;color:#244139}
+#album-links {gap:9px 16px;flex-wrap:wrap;font-size:13px}
+#album-links button {padding:6px 9px}
+@media(max-width:760px){
+  #album-dialog {width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0}
+  .album-header h2 {font-size:17px}
+  .album-tools {gap:4px;padding:6px}
+  #album-next {margin-right:6px}
+  .album-header,.album-foot {padding:10px 12px}
+  .album-foot {max-height:35dvh;font-size:13px}
+  .album-grid .album-frame {height:160px}
+  .album-frame {width:80px}
+}
+.album-grid .album-tile[data-kind="Портрет"] .album-frame {height:184px;background:#eee9dd}
+.album-grid .album-frame:has(img.wide) {position:relative}
+.album-grid .album-frame img.wide {object-fit:cover;object-position:left center;height:63%}
+.album-grid .album-frame:has(img.wide)::after {content:"Открыть всю строку ↗";position:absolute;bottom:7px;font-size:12px;color:#31594e}

@@ -209,13 +209,153 @@
     return {routes:routes.filter(r=>r.points.some(([x,y])=>x!==r.points[0][0]||y!==r.points[0][1])),junctions};
   }
 
+  // Preserve the original claims and IDs. The album provides illustrations only.
+  const album=(window.familyAlbum||[]).filter(item=>artifacts.has(item.aid));
+  const albumFor=id=>album.filter(item=>item.people.some(pid=>familyMembers(id).includes(pid)));
+  for(const item of album){
+    const view=artifacts.get(item.aid)._view;
+    if(!view.previews.some(p=>p.path===item.path)){
+      view.previews.push({kind:'image',label:item.title,path:item.path,locator:item.locator+' · '+item.note});
+      view.locator_exact=true;
+    }
+  }
+  function albumTile(item,items){
+    const tile=button('',()=>openAlbum(items,item),'album-tile');
+    tile.dataset.kind=item.kind;
+    const img=element('img');img.alt='';img.loading='lazy';img.onload=()=>img.classList.toggle('wide',img.naturalWidth>4*img.naturalHeight);img.src=pathURL(item.path);
+    const frame=element('span','album-frame');frame.append(img);
+    const copy=element('span','album-copy');
+    copy.append(element('small','',item.kind+' · '+item.aid),element('strong','',item.title),
+      element('span','',item.kind==='Портрет'?'По подписи публикатора · личность требует проверки':item.locator));
+    tile.append(frame,copy);
+    return tile;
+  }
+  function personAlbum(box,id){
+    const items=albumFor(id);
+    if(!items.length)return;
+    const section=element('section','person-album');
+    const top=element('div','album-top');
+    top.append(element('h3','','Фото и документы · '+items.length),
+      button('Смотреть',()=>openAlbum(items,items[0])));
+    section.append(top);
+    for(const item of items.slice(0,2))section.append(albumTile(item,items));
+    if(items.length>2){
+      const more=element('details');
+      more.append(element('summary','','Ещё материалы · '+(items.length-2)));
+      for(const item of items.slice(2))more.append(albumTile(item,items));
+      section.append(more);
+    }
+    box.append(section);
+  }
+  function albumCatalog(){
+    const area=$('catalog-area');area.replaceChildren();area.scrollTop=0;
+    area.append(element('h2','','Фото и документы'));
+    area.append(element('p','','Портреты подписаны по семейным публикациям. В описях указаны дела для поиска, сами метрические записи пока не найдены.'));
+    const filters=element('div','album-filters'),grid=element('div','album-grid');
+    const field=element('input');field.type='search';field.placeholder='По имени, названию или шифру';field.setAttribute('aria-label',field.placeholder);
+    area.append(field,filters,grid);
+    let chosen='Все';
+    const norm=s=>s.toLowerCase().replace(/ё/g,'е');
+    const render=()=>{
+      grid.replaceChildren();
+      const q=norm(field.value.trim());
+      const items=album.filter(m=>(chosen==='Все'||chosen===m.kind)&&norm([m.title,m.aid,m.note,m.locator,...m.people.flatMap(id=>[id,people.get(id)?.preferred_label,people.get(familyOf.get(id))?.preferred_label])].join(' ')).includes(q));
+      for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.filter===chosen));
+      for(const item of items)grid.append(albumTile(item,items));
+      if(!items.length)grid.append(element('p','','Нет совпадений. Измените запрос или выберите «Все».'));
+    };
+    for(const [key,label] of [['Все','Все'],['Портрет','Портреты'],['Документ','Документы'],['Страница PDF','Из PDF'],['Опись','Описи ГАСО'],['Местность','Карты и справочники']]){
+      const b=button(label+' · '+album.filter(m=>key==='Все'||m.kind===key).length,()=>{chosen=key;render();});
+      b.dataset.filter=key;filters.append(b);
+    }
+    field.addEventListener('input',render);render();
+  }
+  const gallery=$('album-dialog'), image=$('album-image'), stage=$('album-stage');
+  let series=[],current=0,ratio=1,dx=0,dy=0;
+  function placeImage(){
+    const mx=Math.max(0,(image.naturalWidth*ratio-stage.clientWidth)/2);
+    const my=Math.max(0,(image.naturalHeight*ratio-stage.clientHeight)/2);
+    dx=Math.max(-mx,Math.min(mx,dx));dy=Math.max(-my,Math.min(my,dy));
+    image.style.transform='translate(-50%, -50%) translate('+dx+'px,'+dy+'px) scale('+ratio+')';
+  }
+  function fitAlbum(){
+    if(!gallery.open||!image.naturalWidth)return;
+    ratio=Math.min((stage.clientWidth-14)/image.naturalWidth,(stage.clientHeight-14)/image.naturalHeight,2);
+    dx=dy=0;placeImage();
+  }
+  function zoomAlbum(factor,x=stage.clientWidth/2,y=stage.clientHeight/2){
+    const old=ratio;
+    ratio=Math.max(.04,Math.min(10,ratio*factor));
+    dx=dx*ratio/old+(x-stage.clientWidth/2)*(1-ratio/old);
+    dy=dy*ratio/old+(y-stage.clientHeight/2)*(1-ratio/old);
+    placeImage();
+  }
+  function showIllustration(i){
+    current=(i+series.length)%series.length;
+    const m=series[current];
+    $('album-title').textContent=m.title;
+    $('album-page').textContent=(current+1)+' / '+series.length;
+    $('album-prev').disabled=$('album-next').disabled=series.length===1;
+    $('album-info').textContent=m.kind+' · '+m.aid+' · '+m.locator;
+    $('album-note').textContent=m.note;
+    const links=$('album-links');links.replaceChildren();
+    links.append(localLink(m.path,'Открыть изображение'));
+    if(m.url){
+      const a=element('a','','Перейти к источнику ↗');
+      a.href=m.url;a.target='_blank';a.rel='noopener noreferrer';links.append(a);
+    }
+    if(state.mode==='album'){
+      const ids=[...new Set(m.people.map(id=>familyOf.get(id)||id))];
+      for(const id of ids)if(D.working.cards[id]?.visible){
+        links.append(button(people.get(id)._family_label||people.get(id).preferred_label,()=>{
+          gallery.close();selectPerson(id,true);
+        }));
+      }
+    }
+    image.alt=m.title;image.src=pathURL(m.path);
+    $('album-error').hidden=true;
+    if(image.complete)fitAlbum();
+  }
+  function openAlbum(items,item){
+    series=items;gallery.showModal();showIllustration(items.indexOf(item));
+  }
+  $('album-close').onclick=()=>gallery.close();
+  $('album-next').onclick=()=>showIllustration(current+1);
+  $('album-prev').onclick=()=>showIllustration(current-1);
+  $('album-plus').onclick=()=>zoomAlbum(1.5);
+  $('album-minus').onclick=()=>zoomAlbum(1/1.5);
+  $('album-fit').onclick=fitAlbum;
+  image.onload=fitAlbum;image.onerror=()=>{$('album-error').hidden=false;};
+  gallery.addEventListener('keydown',event=>{
+    event.stopPropagation();
+    if(event.key==='ArrowRight')showIllustration(current+1);
+    if(event.key==='ArrowLeft')showIllustration(current-1);
+    if(event.key==='+'||event.key==='=')zoomAlbum(1.5);
+    if(event.key==='-')zoomAlbum(1/1.5);
+  });
+  installPanZoom(stage,(x,y)=>{dx+=x;dy+=y;placeImage();},zoomAlbum);
+  new ResizeObserver(fitAlbum).observe(stage);
+
   function drawCompactCard(group,node,person,name,merged,questions) {
     const pad=12, width=node.w-2*pad;
     const note=[merged?'Группа · '+familyMembers(node.id).length:'',questions.length?'? '+questions.length:''].filter(Boolean).join('   ');
     group.append(svg('text',{x:pad,y:19,class:'node-id'},node.id));
     if (note) group.append(svg('text',{x:node.w-pad,y:19,'text-anchor':'end',class:'node-origin'},note));
+    const items=albumFor(node.id);
+    const photo=items.find(m=>m.kind==='Портрет');
+    if(items.length){
+      const x=pad+58;
+      group.append(svg('path',{d:'M'+x+' 9h11v12h-11z m3 4h5 m-5 3h5',class:'paper-symbol'}));
+    }
+    if(photo){
+      const portrait=svg('image',{href:pathURL(photo.path),x:149,y:26,width:49,height:63,preserveAspectRatio:'xMidYMid meet',class:'tree-photo'});
+      portrait.append(svg('title',{},photo.note));group.append(portrait);
+      group.append(svg('text',{x:139,y:86,class:'photo-question'},'?'));
+    }
+    const sizeName=photo?16:18;
+    nameMeasurer.font='620 '+sizeName+'px '+getComputedStyle(document.body).fontFamily;
+    wrapText(name,photo?132:width,3).forEach((line,i)=>group.append(svg('text',{x:pad,y:41+i*20,class:'node-name'+(photo?' with-photo':'')},line)));
     nameMeasurer.font='620 18px '+getComputedStyle(document.body).fontFamily;
-    wrapText(name,width,3).forEach((line,i)=>group.append(svg('text',{x:pad,y:41+i*20,class:'node-name'},line)));
     // At overview scale use the whole card for the name, leaving the full
     // dates, record ID and questions in the detailed view.
     const lines=name.split(/\s+/);
@@ -472,7 +612,7 @@
   function selectPerson(id,center=false){
     if(!people.has(id))return;
     const requested=id;
-    if(state.mode==='questions'||state.mode==='sources')setMode('family',false);
+    if(['questions','sources','album'].includes(state.mode))setMode('family',false);
     if(state.mode==='family'){
       const rep=familyOf.get(id);
       if(rep&&D.working.cards[rep].visible)id=rep;
@@ -481,6 +621,7 @@
     if(!state.nodes.has(id)){state.allowed=null;if(state.mode==='compare')setMode('tree',false);renderGraph();}
     state.selectedPerson=id;state.selectedRelation=null;state.selectedIdentity=null;markSelection();
     const p=people.get(id),memberIds=familyMembers(id),box=setDetails('Карточка человека · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',personLabel(id)));
+    personAlbum(box,id);
     if(memberIds.includes('P-0087')) showIvanCandidates(box);
     if(ivanCandidates.includes(id)) box.append(element('p','notice question','Архивный кандидат. Связь с семейным Иваном, его детьми и кожевенным делом требует подтверждения.'),personButton('P-0087','Семейная карточка · '));
     if(p._family_label_note&&state.mode==='family')box.append(element('p','tiny',p._family_label_note));
@@ -521,7 +662,7 @@
   }
   function selectRelation(id){
     const r=displayRelation(id);if(!r)return;
-    if(state.mode==='questions'||state.mode==='sources')setMode('tree',false);
+    if(['questions','sources','album'].includes(state.mode))setMode('tree',false);
     state.selectedRelation=id;state.selectedIdentity=null;state.selectedPerson=null;markSelection();
     const box=setDetails('Карточка родственной линии · '+id);box.append(element('span','id-pill',D.meta.tree_id+'/'+id),element('h2','',relationText(r)),badge(r.status));
     box.append(personButton(r.person_a_id),personButton(r.person_b_id));
@@ -588,7 +729,7 @@
   }
   function openSource(id,context='',withDetails=false){
     const a=artifacts.get(id);if(!a)return;
-    if(state.mode==='questions'||state.mode==='sources')setMode('tree',false);
+    if(['questions','sources','album'].includes(state.mode))setMode('tree',false);
     if(withDetails){sourceDetails(a);if(state.groups.length)focusGroup(state.groups[0].id);}
     $('inspector').hidden=false;state.source=id;$('source-panel').hidden=false;$('close-source').hidden=false;$('workspace').classList.add('has-source');
     const meta=$('source-meta');meta.replaceChildren();meta.append(element('h3','',id+' · '+a.source_title));
@@ -609,7 +750,7 @@
     $('source-caption').textContent=a.artifact_id+' · '+p.locator+(p.kind==='crop'?' · Выбранная вырезка; полный файл может быть исключён из публичной копии.':p.kind==='transcription'?' · Это выписка, а не архивный образ.':'');
     $('source-image').alt=a.artifact_id+' · '+p.label;
     $('source-image').src=pathURL(p.path);
-    const link=$('source-meta').querySelector('a');if(link&&a._view.pdf)link.href=pathURL(a._view.original,p.page?'page='+p.page:'');
+    const link=$('source-meta').querySelector('a');if(link&&a._view.pdf&&a._view.original)link.href=pathURL(a._view.original,p.page?'page='+p.page:'');
     if(state.mode==='compare')focusComparisonPage();
   }
   function imageTransform(){ $('source-image').style.transform=`translate(${state.imageX}px,${state.imageY}px) scale(${state.imageScale})`; }
@@ -653,6 +794,7 @@
     box.append(element('p','','В донесении Мирон Сергеевич Виташенков указан как уроженец Мокровки, 1891 года рождения. В графе о жене читаются «Борисовна» и «Беляевский с/с». Донесение Бориса Мироновича Ветошенкова называет его мать Ефросиньей Борисовной.'));
     box.append(element('p','notice question','Гипотеза. Чтобы связать жену Мирона с матерью Бориса, нужен акт рождения Бориса с обоими родителями. Ефросинья Никифоровна, которую семья называет матерью Мирона, относится к старшему поколению.'));
     sourceButtons(box,['A-0094','A-0095']);
+    for(const item of album.filter(m=>['A-0094','A-0095'].includes(m.aid)))box.append(albumTile(item,album));
     box.append(heading('Родители и дети в Волжанке'));
     box.append(element('p','','В карточке Ивана № 313 Александра Данилова названа его сестрой. В описи Казанского прихода найдены дела для пяти предполагаемых детей. Самих записей о рождении пока нет.'));
     box.append(element('p','','ГАСО, ф. 637, оп. 2. Мирон — д. 757 (1891), Аксинья — д. 1210 (1898), Александра — д. 2451 (1908), Иван — д. 2732 (1910), Анна — д. 3400 (1916). Для Мирона нужен раздел о родившихся, для венчания его предполагаемых родителей — д. 746, часть II. У Анны «г. Саратов» указан без события.'));
@@ -675,7 +817,8 @@
     announce('Открыты результаты EXT-0003');
   }
   function catalog(mode){
-    const area=$('catalog-area');area.replaceChildren();
+    if(mode==='album')return albumCatalog();
+    const area=$('catalog-area');area.replaceChildren();area.scrollTop=0;
     area.append(element('h2','',mode==='questions'?'Вопросы, которые остаются открытыми':'Источники и их страницы'));
     area.append(element('p','',mode==='questions'?'Нажмите на вопрос: схема покажет связанные записи, а справа появятся версии и источники.':'Все ссылки ведут к копиям внутри этого дела. Внешние адреса в тексте документов не открываются автоматически.'));
     const filter=element('input');filter.type='search';filter.placeholder=mode==='questions'?'Поиск по вопросу или ID':'Поиск по источнику, ID или шифру';filter.setAttribute('aria-label',filter.placeholder);area.append(filter);
@@ -692,7 +835,7 @@
     resetPanel();
     state.mode=mode;state.allowed=null;
     $('identity-toggle').parentElement.hidden=mode==='family';
-    $('toolbar').hidden=$('visible-count').hidden=['questions','sources'].includes(mode);
+    $('toolbar').hidden=$('visible-count').hidden=['questions','sources','album'].includes(mode);
     $('family-layout-control').hidden = mode !== 'family';
     const graphMode=mode==='family'||mode==='tree'||mode==='compare';$('graph-area').hidden=!graphMode;$('catalog-area').hidden=graphMode;
     $('identity-toggle').disabled=mode==='family';
@@ -766,7 +909,7 @@
   });
   $('close-inspector').addEventListener('click',closePanel);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && !$('about-dialog').open && !event.target.closest('.search-box') && !$('inspector').hidden)closePanel();
+    if(event.key==='Escape' && !gallery.open && !$('about-dialog').open && !event.target.closest('.search-box') && !$('inspector').hidden)closePanel();
   });
   $('close-source').addEventListener('click',hideSource);
   $('source-select').addEventListener('change',event=>{state.imageIndex=Number(event.target.value);loadPreview();});
@@ -821,8 +964,15 @@
     if(state.source)fitImage();
   }).observe($('graph-viewport'));
   $('confirmed-count').parentElement.hidden=!D.relationships.some(r=>/corroborated/.test(r.status));
-  renderGraph();requestAnimationFrame(startFamilyView);
+  renderGraph();requestAnimationFrame(()=>{if(state.mode==='family')startFamilyView();});
   if(location.hash==='#ext-0004') latestResearch();
+  function openLinkedView(){
+    if(gallery.open)gallery.close();
+    if(location.hash==='#album')setMode('album');
+    if(/^#P-\d{4}$/.test(location.hash))requestAnimationFrame(()=>selectPerson(location.hash.slice(1),true));
+  }
+  openLinkedView();
+  window.addEventListener('hashchange',openLinkedView);
   // Only a read-only diagnostic for local QA; no mutation or network API is exposed.
   Object.defineProperty(window,'viewerDiagnostics',{value:Object.freeze({snapshot:()=>({mode:state.mode,people:[...state.nodes.keys()],relationships:state.edges.map(r=>r.relationship_id),identities:D.identities.map(e=>e.claim_id),groups:state.groups.map(g=>({id:g.id,members:[...g.members]})),selectedPerson:state.selectedPerson,selectedRelation:state.selectedRelation,selectedIdentity:state.selectedIdentity,source:state.source,scale:state.scale,translation:[state.x,state.y],imageScale:state.imageScale})}),writable:false});
 })();
