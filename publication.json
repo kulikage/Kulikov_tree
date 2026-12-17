@@ -369,6 +369,76 @@
       "source_sha256": "0f785054d30dbef2eb1c55f7274fdb94500e6b869c2c56120d918b80b05cce5a",
       "artifact_id": "A-0080",
       "locator": "Балашовский уезд · фрагмент карты 1912 года"
+    },
+    "tree-01/assets/93ccad868f196eaeaf26.png": {
+      "sha256": "93ccad868f196eaeaf26ce59d323d832017db40927e396297f1b583bd81b8360",
+      "bytes": 492280,
+      "source_sha256": "d6ed5d8f65fece98cf5a7cef19c33f2178dedde56a760ea71454054f79b5c601",
+      "artifact_id": "A-0029",
+      "locator": "Семейный архив · F-0011, нижний снимок"
+    },
+    "tree-01/assets/c7042db67058c95440f1.jpg": {
+      "sha256": "c7042db67058c95440f17f43924d1321773c3a3bfd0279dc1cacd03f9e04b30f",
+      "bytes": 67408,
+      "source_sha256": "7f6d2d32410e446c164060cf37093207bdcddf681b5071c1bb4f6984f0dd8dce",
+      "artifact_id": "A-0012",
+      "locator": "Семейный архив · F-0012, полный снимок"
+    },
+    "tree-01/assets/e227082a0b82f62c4ec3.jpg": {
+      "sha256": "e227082a0b82f62c4ec32f2818fc000785b35b9b088c013a316509be82a8bbdb",
+      "bytes": 113750,
+      "source_sha256": "ac20a7f18ab99183923edd95d351d13943bb0035bffcf2f5f468b0eda1e8cb17",
+      "artifact_id": "A-0008",
+      "locator": "ЦАМО · ф. 58, оп. 977520, д. 29 · F-0008, PDF 2"
+    },
+    "tree-01/assets/3c639aadd0a06d301908.jpg": {
+      "sha256": "3c639aadd0a06d301908a7d21730cb7cf013e05ad995cd4363354a5d8113cb78",
+      "bytes": 172162,
+      "source_sha256": "ac20a7f18ab99183923edd95d351d13943bb0035bffcf2f5f468b0eda1e8cb17",
+      "artifact_id": "A-0008",
+      "locator": "ОБД «Мемориал» · № 59998292 · F-0008, PDF 1"
+    },
+    "tree-01/assets/4a753f289c3ddca7dedb.jpg": {
+      "sha256": "4a753f289c3ddca7dedbc3c5fae09fcdb8cf15b2518167f41c558069962aea74",
+      "bytes": 96273,
+      "source_sha256": "27a40c06d6ebf32df276f1784910902bbb06d0884b7bbd6454a2fdad7e3bbc7e",
+      "artifact_id": "A-0013",
+      "locator": "«Память народа» · F-0013, фотография распечатки"
+    },
+    "tree-01/assets/64e1b55a9a3a1409d2df.jpg": {
+      "sha256": "64e1b55a9a3a1409d2df429838afed9e1b84b701e4f22380cb90a95cd1056354",
+      "bytes": 114813,
+      "source_sha256": "68abcd7f9ce0f19c959139470e748c9f856cfde34be2b37d946f911ab0843805",
+      "artifact_id": "A-0018",
+      "locator": "ЦАМО · ф. 58, оп. 18002, д. 523 · F-0004, PDF 4"
+    },
+    "tree-01/assets/68dd0f13fca6b0121599.jpg": {
+      "sha256": "68dd0f13fca6b012159912cca37773805432f558bfe2bf7ee42e81656634e87b",
+      "bytes": 79812,
+      "source_sha256": "68abcd7f9ce0f19c959139470e748c9f856cfde34be2b37d946f911ab0843805",
+      "artifact_id": "A-0036",
+      "locator": "«Память народа» · записи из военкоматов · F-0004, PDF 11"
+    },
+    "tree-01/assets/1b9d5d40257f0825c37f.jpg": {
+      "sha256": "1b9d5d40257f0825c37f39e37bb657b715c84f92b2c87744e4c26dcbb5e8c7c8",
+      "bytes": 105414,
+      "source_sha256": "68abcd7f9ce0f19c959139470e748c9f856cfde34be2b37d946f911ab0843805",
+      "artifact_id": "A-0020",
+      "locator": "«Память народа» · № 90164508 · F-0004, PDF 6"
+    },
+    "tree-01/assets/e45fd3ef95664151f368.jpg": {
+      "sha256": "e45fd3ef95664151f3685d3892081c3ecd7680450589b8aa7f58de8dfb8255d6",
+      "bytes": 42047,
+      "source_sha256": "68abcd7f9ce0f19c959139470e748c9f856cfde34be2b37d946f911ab0843805",
+      "artifact_id": "A-0022",
+      "locator": "ВК Ленинградской области · д. 1001029, с. 237 · F-0004, PDF 9"
+    },
+    "tree-01/assets/3e7a4138d70b4064a992.jpg": {
+      "sha256": "3e7a4138d70b4064a99287b577e69ae60d69d5498e70765d75dd96ad63a89856",
+      "bytes": 137278,
+      "source_sha256": "21a0f56e26e4131d576c4d0ac854b4d564948819e90c23284f2430768119ac5c",
+      "artifact_id": "A-0027",
+      "locator": "ЦАМО · ф. 1187, оп. 2, д. 13 · F-0006, PDF 5"
     }
   },
   "source_export_sha256": "295731c219159844bd01e29e72f5a534d0894f380af3accf73efa3bccfb84d4a",
@@ -383,7 +453,7 @@
     "excluded_working_cards": 8
   },
   "working_identity_groups": 8,
-  "new_media_files": 22,
+  "new_media_files": 32,
   "layout": {
     "manual_anchor_count": 10,
     "editor_unit_scale": 1.6,
@@ -394,8 +464,9 @@
     ]
   },
   "gallery": {
-    "entries": 44,
+    "entries": 54,
     "portraits": 2,
-    "source": "tree-01/album.js"
+    "source": "tree-01/album.js",
+    "family_photos": 2
   }
 }

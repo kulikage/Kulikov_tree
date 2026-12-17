@@ -226,7 +226,8 @@
     const frame=element('span','album-frame');frame.append(img);
     const copy=element('span','album-copy');
     copy.append(element('small','',item.kind+' · '+item.aid),element('strong','',item.title),
-      element('span','',item.kind==='Портрет'?'По подписи публикатора · личность требует проверки':item.locator));
+      element('span','',item.kind==='Портрет'?'По подписи публикатора · личность требует проверки':
+        item.kind==='Семейное фото'?'Люди не подписаны · имя Михаила Данилова есть только в названии файла':item.locator));
     tile.append(frame,copy);
     return tile;
   }
@@ -238,11 +239,12 @@
     top.append(element('h3','','Фото и документы · '+items.length),
       button('Смотреть',()=>openAlbum(items,items[0])));
     section.append(top);
-    for(const item of items.slice(0,2))section.append(albumTile(item,items));
-    if(items.length>2){
+    const limit=items.some(item=>item.kind==='Семейное фото')?3:2;
+    for(const item of items.slice(0,limit))section.append(albumTile(item,items));
+    if(items.length>limit){
       const more=element('details');
-      more.append(element('summary','','Ещё материалы · '+(items.length-2)));
-      for(const item of items.slice(2))more.append(albumTile(item,items));
+      more.append(element('summary','','Ещё материалы · '+(items.length-limit)));
+      for(const item of items.slice(limit))more.append(albumTile(item,items));
       section.append(more);
     }
     box.append(section);
@@ -264,7 +266,7 @@
       for(const item of items)grid.append(albumTile(item,items));
       if(!items.length)grid.append(element('p','','Нет совпадений. Измените запрос или выберите «Все».'));
     };
-    for(const [key,label] of [['Все','Все'],['Портрет','Портреты'],['Документ','Документы'],['Страница PDF','Из PDF'],['Опись','Описи ГАСО'],['Местность','Карты и справочники']]){
+    for(const [key,label] of [['Все','Все'],['Портрет','Портреты'],['Семейное фото','Семейные фото'],['Документ','Документы'],['Страница PDF','Из PDF'],['Опись','Описи ГАСО'],['Местность','Карты и справочники']]){
       const b=button(label+' · '+album.filter(m=>key==='Все'||m.kind===key).length,()=>{chosen=key;render();});
       b.dataset.filter=key;filters.append(b);
     }
@@ -968,7 +970,10 @@
   if(location.hash==='#ext-0004') latestResearch();
   function openLinkedView(){
     if(gallery.open)gallery.close();
-    if(location.hash==='#album')setMode('album');
+    if(location.hash==='#album'||location.hash==='#family-photos'){
+      setMode('album');
+      if(location.hash==='#family-photos')$('catalog-area').querySelector('[data-filter="Семейное фото"]')?.click();
+    }
     if(/^#P-\d{4}$/.test(location.hash))requestAnimationFrame(()=>selectPerson(location.hash.slice(1),true));
   }
   openLinkedView();
