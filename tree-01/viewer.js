@@ -216,10 +216,20 @@
     if (note) group.append(svg('text',{x:node.w-pad,y:19,'text-anchor':'end',class:'node-origin'},note));
     nameMeasurer.font='620 18px '+getComputedStyle(document.body).fontFamily;
     wrapText(name,width,3).forEach((line,i)=>group.append(svg('text',{x:pad,y:41+i*20,class:'node-name'},line)));
+    // At overview scale use the whole card for the name, leaving the full
+    // dates, record ID and questions in the detailed view.
+    const lines=name.split(/\s+/);
+    const longest=Math.max(...lines.map(word=>nameMeasurer.measureText(word).width),1);
+    const size=Math.min(30,Math.floor(18*width/longest),Math.floor(96/lines.length));
+    if(size>=18){
+      group.classList.add('large-label');
+      lines.forEach((word,i)=>group.append(svg('text',{class:'overview-name',x:pad,
+        y:node.h/2+size*(.34+1.04*(i-(lines.length-1)/2)),'font-size':size,'font-weight':620},word)));
+    }
     const missing=claimsForPerson(node.id).some(c=>c.status==='single-source' && /пропал|пропавш/i.test(c.claim_text));
     const dates=[person.birth_estimate && 'р. '+person.birth_estimate, missing?'пропал без вести':person.death_estimate && 'ум. '+person.death_estimate].filter(Boolean).join(' · ');
     if (dates) {
-      nameMeasurer.font='13px '+getComputedStyle(document.body).fontFamily;
+      nameMeasurer.font='14px '+getComputedStyle(document.body).fontFamily;
       group.append(svg('text',{x:pad,y:101,class:'node-event'},wrapText(dates,width,1)[0]));
     }
   }
@@ -347,15 +357,29 @@
       activate(g,()=>selectPerson(id));nodeLayer.append(g);
     }
     $('graph').dataset.personCount=String(state.nodes.size);$('graph').dataset.relationshipCount=String(rels.length);
-    $('visible-count').textContent=state.mode==='family'?`${state.nodes.size} карточек · ${rels.length} различных связей`:`На схеме ${state.nodes.size} из ${D.people.length} записей · ${rels.length} из ${D.relationships.length} строк связей`;
+    const forms=new Intl.PluralRules('ru');
+    const count=(n,one,few,many)=>n+' '+({one,few,many}[forms.select(n)]||many);
+    $('visible-count').textContent=state.mode==='family'?
+      count(state.nodes.size,'карточка','карточки','карточек')+' · '+count(rels.length,'связь','связи','связей'):`На схеме ${state.nodes.size} из ${D.people.length} записей · ${rels.length} из ${D.relationships.length} строк связей`;
     const strip=$('group-strip');strip.replaceChildren();
     if (branches && !hasFocus) {
       for (const [label,parents] of [['Куликовы',['P-0087']],['Витошенковы',['P-0025','P-0026']],['Даниловы',['P-0018','P-0019']]]) {
-        if (parents.every(id=>state.nodes.has(id))) strip.append(button(label,()=>showFamilyBranch(parents)));
+        if (parents.every(id=>state.nodes.has(id))) {
+          const jump=button(label,()=>{closePanel();showFamilyBranch(parents);});
+          jump.dataset.branch=parents[0];strip.append(jump);
+        }
       }
     }
+    if (branches && !hasFocus && state.groups.length>1) {
+      const other=element('select','more-groups');
+      other.setAttribute('aria-label','Отдельные записи');
+      other.append(new Option('Ещё ветви',''));
+      for(const g of state.groups.slice(1)) other.append(new Option(g.members.map(id=>personLabel(id)).join(' / '),g.id));
+      other.onchange=()=>{if(other.value){closePanel();focusGroup(other.value);other.selectedIndex=0;}};
+      strip.append(other);
+    }
     for(const g of state.groups){
-      if (branches && !hasFocus && g===state.groups[0]) continue;
+      if (branches && !hasFocus) continue;
       const label=branches ? g.members.map(id=>personLabel(id).replace(/\s*\(.*$/,'')).join(' / ') : (g.tree?'Семейная схема':g.members[0])+' · '+g.members.length;
       const b=button(branches && hasFocus?'Выбранная семья':label,()=>focusGroup(g.id));
       b.dataset.groupButton=g.id;strip.append(b);
@@ -363,23 +387,66 @@
     if(layout.errors.length){$('graph-message').hidden=false;$('graph-message').textContent='В реестрах есть конфликт расположения поколений: '+layout.errors.join('; ')+'. Данные не исправлялись автоматически.';}
     else {$('graph-message').hidden=state.nodes.size>0;$('graph-message').textContent='В этом режиме нет записей. Снимите фокус или добавьте материалы в реестры.';}
     $('clear-focus').hidden=!state.allowed;
-    applyTransform();
+    markSelection();applyTransform();
   }
   function addLabel(group,x,y,text,width=85) {
     group.append(svg('rect',{x:x-width/2,y:y-11,width,height:18,class:'label-bg'}),svg('text',{x,y:y+1,class:'edge-label'},text));
   }
-  function applyTransform(){ $('world').setAttribute('transform',`translate(${state.x} ${state.y}) scale(${state.scale})`);$('zoom-value').textContent=Math.round(state.scale*100)+'%'; }
+  let previousViewport=null;
+  function applyTransform(){
+    const {width,height}=$('graph-viewport').getBoundingClientRect();
+    if(width && height)previousViewport={width,height};
+    $('graph').classList.toggle('overview',state.scale<.45);
+    $('world').setAttribute('transform',`translate(${state.x} ${state.y}) scale(${state.scale})`);$('zoom-value').textContent=Math.round(state.scale*100)+'%'; }
   function fitBox(box,maxScale=1.15) {
     if(!box)return;const rect=$('graph-viewport').getBoundingClientRect();
     state.scale=Math.max(.075,Math.min(maxScale,(rect.width-45)/Math.max(1,box.w),(rect.height-48)/Math.max(1,box.h)));
     state.x=(rect.width-box.w*state.scale)/2-box.x*state.scale;state.y=(rect.height-box.h*state.scale)/2-box.y*state.scale;applyTransform();
   }
   function boundingNodes(ids,pad=40){const ns=ids.map(id=>state.nodes.get(id)).filter(Boolean);if(!ns.length)return null;const x=Math.min(...ns.map(p=>p.x))-pad,y=Math.min(...ns.map(p=>p.y))-pad;return{x,y,w:Math.max(...ns.map(p=>p.x+p.w))+pad-x,h:Math.max(...ns.map(p=>p.y+p.h))+pad-y};}
-  function fitAll(){if(state.groups.length){const x=Math.min(...state.groups.map(g=>g.x)),y=Math.min(...state.groups.map(g=>g.y));fitBox({x:x-15,y:y-15,w:Math.max(...state.groups.map(g=>g.x+g.w))-x+30,h:Math.max(...state.groups.map(g=>g.y+g.h))-y+30});}announce('Показаны все группы текущего режима');}
-  function focusGroup(id){const g=state.groups.find(g=>g.id===id);if(!g)return;state.lastGroup=id;fitBox({x:g.x-12,y:g.y-12,w:g.w+24,h:g.h+24});document.querySelectorAll('[data-group-button]').forEach(b=>b.classList.toggle('active',b.dataset.groupButton===id));}
+  function fitAll(){$('group-strip').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));if(state.groups.length){const x=Math.min(...state.groups.map(g=>g.x)),y=Math.min(...state.groups.map(g=>g.y));fitBox({x:x-15,y:y-15,w:Math.max(...state.groups.map(g=>g.x+g.w))-x+30,h:Math.max(...state.groups.map(g=>g.y+g.h))-y+30});}announce('Показаны все группы текущего режима');}
+  function focusGroup(id){const g=state.groups.find(g=>g.id===id);if(!g)return;$('group-strip').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));state.lastGroup=id;fitBox({x:g.x-12,y:g.y-12,w:g.w+24,h:g.h+24});document.querySelectorAll('[data-group-button]').forEach(b=>b.classList.toggle('active',b.dataset.groupButton===id));}
   function zoom(factor,cx,cy){const rect=$('graph-viewport').getBoundingClientRect();cx=cx??rect.width/2;cy=cy??rect.height/2;const s=Math.min(2.6,Math.max(.075,state.scale*factor));state.x=cx-(cx-state.x)*s/state.scale;state.y=cy-(cy-state.y)*s/state.scale;state.scale=s;applyTransform();}
   function centerPerson(id){const n=state.nodes.get(id);if(n)fitBox({x:n.x-65,y:n.y-60,w:n.w+130,h:n.h+120},1);}
-  function markSelection(){document.querySelectorAll('[data-person-id]').forEach(e=>e.classList.toggle('selected',e.dataset.personId===state.selectedPerson));document.querySelectorAll('[data-rel-id]').forEach(e=>e.classList.toggle('selected',e.dataset.relId===state.selectedRelation));document.querySelectorAll('[data-branch-relations]').forEach(e=>e.classList.toggle('selected',e.dataset.branchRelations.split(' ').includes(state.selectedRelation)));document.querySelectorAll('[data-identity-id]').forEach(e=>e.classList.toggle('selected',e.dataset.identityId===state.selectedIdentity));$('nearest').disabled=!state.selectedPerson;}
+  function markSelection(){
+    const person=state.selectedPerson, line=state.selectedRelation;
+    const kin=new Set(), links=new Set();
+    for(const r of state.edges){
+      const a=r.person_a_id,b=r.person_b_id;
+      if(r.relationship_id===line || a===person || b===person){
+        kin.add(a);kin.add(b);links.add(r.relationship_id);
+      }
+    }
+    const world=$('world');
+    world.classList.toggle('highlight',!!(person||line));
+    for(const node of world.querySelectorAll('[data-person-id]')){
+      const id=node.dataset.personId;
+      node.classList.toggle('selected',id===person);
+      node.classList.toggle('related',kin.has(id));
+    }
+    for(const edge of world.querySelectorAll('.edge')){
+      const ids=(edge.dataset.branchRelations || edge.dataset.relId || '').split(' ');
+      edge.classList.toggle('selected',ids.includes(line)||!!(state.selectedIdentity && edge.dataset.identityId===state.selectedIdentity));
+      edge.classList.toggle('related',ids.some(id=>links.has(id)));
+    }
+    $('nearest').disabled=!person;
+  }
+  function clearSelection(){
+    state.selectedPerson=state.selectedRelation=state.selectedIdentity=null;
+    markSelection();
+  }
+  function closePanel(){
+    if(state.mode==='compare'){setMode('tree');return;}
+    resetPanel();
+    if(state.allowed)fitAll();
+    else applyTransform();
+  }
+  function resetPanel(){
+    clearSelection();
+    state.source=null;
+    $('source-panel').hidden=$('close-source').hidden=$('inspector').hidden=true;
+    $('workspace').classList.remove('has-source');
+  }
 
   function sourceButtons(container, ids, context='', contra=false) {
     const strip=element('div','link-buttons');
@@ -400,8 +467,8 @@
     if(c.next_action){const more=element('details');more.append(element('summary','tiny','Что поможет проверить'),element('p','tiny',c.next_action));card.append(more);}
     return card;
   }
-  function setDetails(label){$('inspector-label').textContent=label;const box=$('details');box.replaceChildren();box.scrollTop=0;return box;}
-  function hideSource(){if(state.mode==='compare')setMode('tree',false);state.source=null;$('source-panel').hidden=true;$('close-source').hidden=true;$('workspace').classList.remove('has-source');requestAnimationFrame(()=>{if(state.selectedPerson)centerPerson(state.selectedPerson);});}
+  function setDetails(label){$('inspector').hidden=false;$('inspector-label').textContent=label;const box=$('details');box.replaceChildren();box.scrollTop=0;return box;}
+  function hideSource(){if(state.mode==='compare'){setMode('tree');return;}state.source=null;$('source-panel').hidden=true;$('close-source').hidden=true;$('workspace').classList.remove('has-source');requestAnimationFrame(()=>{if(state.selectedPerson)centerPerson(state.selectedPerson);});}
   function selectPerson(id,center=false){
     if(!people.has(id))return;
     const requested=id;
@@ -449,7 +516,8 @@
     if(qs.length){box.append(heading('Открытые вопросы'));for(const q of qs)box.append(questionPreview(q));}
     box.append(heading('Источники записи'));sourceButtons(box,[...new Set(memberIds.flatMap(mid=>list(people.get(mid).source_artifact_ids)))],cs.map(c=>c.rationale+' '+c.claim_text).join(' '));
     field(box,'Почему запись оставлена отдельной',p.merge_or_split_rationale);
-    if(center)centerPerson(id);announce('Выбран '+id);
+    if(center || state.scale<.5)centerPerson(id);
+    announce('Выбран '+id);
   }
   function selectRelation(id){
     const r=displayRelation(id);if(!r)return;
@@ -476,10 +544,11 @@
   function selectIdentity(cid,focus=false){
     const e=identities.get(cid);if(!e)return;
     if(state.mode!=='tree')setMode('tree',false);
-    if(focus){state.allowed=new Set([e.person_a_id,e.person_b_id,...nearestIds(e.person_a_id),...nearestIds(e.person_b_id)]);renderGraph();fitAll();}
+    if(focus){state.allowed=new Set([e.person_a_id,e.person_b_id,...nearestIds(e.person_a_id),...nearestIds(e.person_b_id)]);renderGraph();}
     state.selectedIdentity=cid;state.selectedPerson=null;state.selectedRelation=null;markSelection();
     const box=setDetails('Версия тождества · '+cid);box.append(element('span','badge identity','≈ Возможно, один человек'),element('h2','','Две записи остаются раздельными'),personButton(e.person_a_id),personButton(e.person_b_id));
     box.append(element('div','notice','Эта линия не обозначает родство, не меняет поколения и не переносит события одного кандидата другому.'));
+    if(focus)fitAll();
     box.append(claimCard(claims.get(cid)));announce('Выбрана версия тождества '+cid);
   }
   function nearestIds(id){
@@ -494,9 +563,9 @@
     const q=issues.get(id);if(!q)return;setMode('tree',false);
     const ps=new Set(list(q.person_ids));for(const c of list(q.claim_ids))for(const p of list(claims.get(c)?.subject_person_ids))ps.add(p);
     state.allowed=ps.size?new Set([...ps].flatMap(p=>[...nearestIds(p)])):null;renderGraph();
-    if(ps.size)fitBox(boundingNodes([...ps],90));else fitAll();
-    state.selectedPerson=null;state.selectedRelation=null;state.selectedIdentity=null;markSelection();
-    const box=setDetails('Открытый вопрос · '+id);box.append(element('span','badge question',id+' · открыт'),element('h2','',q.question));
+    clearSelection();
+    const box=setDetails('Открытый вопрос · '+id);
+    if(ps.size)fitBox(boundingNodes([...ps],90));else fitAll();box.append(element('span','badge question',id+' · открыт'),element('h2','',q.question));
     field(box,'Пакет',q.package_id);field(box,'Локаторы',q.source_locators);field(box,'Замечания',q.notes);
     for(const p of ps)if(people.has(p))box.append(personButton(p));
     for(const c of list(q.claim_ids))if(claims.has(c))box.append(claimCard(claims.get(c)));
@@ -520,8 +589,8 @@
   function openSource(id,context='',withDetails=false){
     const a=artifacts.get(id);if(!a)return;
     if(state.mode==='questions'||state.mode==='sources')setMode('tree',false);
-    if(withDetails)sourceDetails(a);
-    state.source=id;$('source-panel').hidden=false;$('close-source').hidden=false;$('workspace').classList.add('has-source');
+    if(withDetails){sourceDetails(a);if(state.groups.length)focusGroup(state.groups[0].id);}
+    $('inspector').hidden=false;state.source=id;$('source-panel').hidden=false;$('close-source').hidden=false;$('workspace').classList.add('has-source');
     const meta=$('source-meta');meta.replaceChildren();meta.append(element('h3','',id+' · '+a.source_title));
     if(a._view?.original)meta.append(localLink(a._view.original,'Открыть опубликованную копию · '+a._view.original_name));
     if(a._view?.public_url){const link=element('a','','Открыть публичную страницу источника (интернет)');link.href=a._view.public_url;link.target='_blank';link.rel='noopener noreferrer';meta.append(element('br'),link);}
@@ -531,7 +600,7 @@
     for(const [i,p]of (a._view?.previews||[]).entries()){const option=element('option','',p.label);option.value=String(i);select.append(option);}
     state.imageIndex=preferredPreview(a,context);select.value=String(state.imageIndex);loadPreview();
     if(state.mode==='compare')requestAnimationFrame(()=>focusComparisonPage());
-    else requestAnimationFrame(()=>{if(state.selectedPerson)centerPerson(state.selectedPerson);else if(state.selectedRelation){const r=relations.get(state.selectedRelation);fitBox(boundingNodes([r.person_a_id,r.person_b_id],80));}});
+    else requestAnimationFrame(()=>{if(state.selectedPerson)centerPerson(state.selectedPerson);else if(state.selectedRelation){const r=displayRelation(state.selectedRelation);if(r)fitBox(boundingNodes([r.person_a_id,r.person_b_id],80));}});
   }
   function loadPreview(){
     const a=artifacts.get(state.source),p=a?._view?.previews[state.imageIndex];
@@ -576,6 +645,8 @@
     for(const id of ivanCandidates) box.append(personButton(id));
   }
   function latestResearch() {
+    if(state.mode!=='family')setMode('family');
+    else resetPanel();
     const box=setDetails('Исследование EXT-0004');
     box.append(element('h2','','Витошенковы и Иван Куликов'));
     box.append(heading('Мирон, Борис и две Ефросиньи'));
@@ -618,7 +689,10 @@
     };filter.addEventListener('input',render);render();
   }
   function setMode(mode,focus=true){
+    resetPanel();
     state.mode=mode;state.allowed=null;
+    $('identity-toggle').parentElement.hidden=mode==='family';
+    $('toolbar').hidden=$('visible-count').hidden=['questions','sources'].includes(mode);
     $('family-layout-control').hidden = mode !== 'family';
     const graphMode=mode==='family'||mode==='tree'||mode==='compare';$('graph-area').hidden=!graphMode;$('catalog-area').hidden=graphMode;
     $('identity-toggle').disabled=mode==='family';
@@ -637,9 +711,15 @@
     const family=boundingNodes([...parents,...children],18),rect=$('graph-viewport').getBoundingClientRect();
     const couple=boundingNodes(parents,0);
     if (!family || !couple) return;
-    const scale=Math.max(.65,Math.min(.9,(rect.width-32)/family.w,(rect.height-48)/family.h));
+    const fit=Math.min(1,(rect.width-28)/family.w,(rect.height-40)/family.h);
+    const scale=fit>=.78 ? fit : Math.min(.81,(rect.width-22)/couple.w);
     const cx=family.w*scale<rect.width-20 ? family.x+family.w/2 : couple.x+couple.w/2;
-    state.scale=scale;state.x=rect.width/2-cx*scale;
+    const main=state.groups[0];
+    const left=main.x*scale, right=(main.x+main.w)*scale;
+    const margin=Math.min(20,rect.width*.04);
+    state.scale=scale;
+    state.x=Math.min(margin-left,Math.max(rect.width-margin-right,rect.width/2-cx*scale));
+    for(const b of $('group-strip').querySelectorAll('[data-branch]'))b.classList.toggle('active',b.dataset.branch===parents[0]);
     state.y=28-couple.y*scale;applyTransform();
   }
   function startFamilyView(){
@@ -663,29 +743,50 @@
   installPanZoom($('graph-viewport'),(dx,dy)=>{state.x+=dx;state.y+=dy;applyTransform();},zoom);
   installPanZoom($('image-viewport'),(dx,dy)=>{state.imageX+=dx;state.imageY+=dy;imageTransform();},zoomImage);
   $('graph-viewport').addEventListener('keydown',event=>{const moves={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]};if(moves[event.key]){event.preventDefault();state.x+=moves[event.key][0];state.y+=moves[event.key][1];applyTransform();}if(event.key==='+'||event.key==='=')zoom(1.2);if(event.key==='-')zoom(1/1.2);});
-  $('zoom-out').addEventListener('click',()=>zoom(1/1.25));$('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-half').addEventListener('click',()=>zoom(.5/state.scale));$('fit-all').addEventListener('click',()=>{if(!['family','tree','compare'].includes(state.mode))setMode('family',false);state.allowed=null;renderGraph();fitAll();});
+  $('zoom-out').addEventListener('click',()=>zoom(1/1.25));$('zoom-in').addEventListener('click',()=>zoom(1.25));$('zoom-half').addEventListener('click',()=>zoom(.5/state.scale));$('fit-all').addEventListener('click',()=>{if(state.mode!=='compare')resetPanel();state.allowed=null;renderGraph();fitAll();});
   $('nearest').addEventListener('click',()=>{if(!state.selectedPerson)return;state.allowed=nearestIds(state.selectedPerson);renderGraph();fitAll();announce('Показаны ближайшие родственники по записанным связям; предполагаемые родители учитываются с исходным статусом.');});
-  $('clear-focus').addEventListener('click',()=>{state.allowed=null;renderGraph();fitAll();});
+  $('clear-focus').addEventListener('click',()=>{
+    state.allowed=null;renderGraph();
+    if(state.selectedPerson)centerPerson(state.selectedPerson);
+    else fitAll();
+  });
   $('identity-toggle').addEventListener('change',renderGraph);
+  const compactMenu=matchMedia('(max-width: 480px)');
+  function menuLabels(){
+    const options=$('family-layout-choice').options;
+    options[0].textContent=compactMenu.matches?'Ветви':'Семейные ветви';
+    options[1].textContent=compactMenu.matches?'Вручную':'Ручная раскладка';
+  }
+  compactMenu.addEventListener('change',menuLabels);menuLabels();
   $('family-layout-choice').addEventListener('change',()=>{renderGraph();if(state.selectedPerson)centerPerson(state.selectedPerson);else startFamilyView();markSelection();});
+  $('intro-button').addEventListener('click',()=>{
+    if(state.mode!=='family')setMode('family');
+    else resetPanel();
+    intro();
+  });
+  $('close-inspector').addEventListener('click',closePanel);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && !$('about-dialog').open && !event.target.closest('.search-box') && !$('inspector').hidden)closePanel();
+  });
   $('close-source').addEventListener('click',hideSource);
   $('source-select').addEventListener('change',event=>{state.imageIndex=Number(event.target.value);loadPreview();});
   $('source-zoom-in').addEventListener('click',()=>zoomImage(1.4));$('source-zoom-out').addEventListener('click',()=>zoomImage(1/1.4));$('source-fit').addEventListener('click',fitImage);
   $('source-image').addEventListener('load',()=>{$('image-error').hidden=true;fitImage();});$('source-image').addEventListener('error',()=>{$('image-error').hidden=false;});
   document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
   $('research-button').addEventListener('click',latestResearch);
+  $('person-search').addEventListener('focus',event=>event.target.select());
   $('person-search').addEventListener('input',event=>{
     const term=event.target.value.trim().toLocaleLowerCase('ru').replace(/ё/g,'е'),out=$('search-results');out.replaceChildren();
     if(!term){out.hidden=true;return;}
     const searchPeople=state.mode==='family'?D.people.filter(p=>D.working.cards[p.person_id]?.visible||ivanCandidates.includes(p.person_id)):D.people;
     const matches=searchPeople.filter(p=>familyMembers(p.person_id).flatMap(id=>{const m=people.get(id);return [m.person_id,m._editor_id,m.preferred_label,m._family_label,m.names_as_written,m.normalized_name_variants];}).join(' ').toLocaleLowerCase('ru').replace(/ё/g,'е').includes(term));
-    for(const p of matches.slice(0,30)){const b=button(p.person_id+' · '+p.preferred_label,()=>{out.hidden=true;event.target.value=p.person_id;selectPerson(p.person_id,true);});b.setAttribute('role','option');b.dataset.searchPerson=p.person_id;out.append(b);}
+    for(const p of matches.slice(0,30)){const b=button(p.person_id+' · '+personLabel(p.person_id),()=>{out.hidden=true;event.target.value=personLabel(p.person_id);event.target.blur();selectPerson(p.person_id,true);});b.setAttribute('role','option');b.dataset.searchPerson=p.person_id;out.append(b);}
     if(!matches.length)out.append(element('p','tiny','В текущем реестре совпадений нет.'));out.hidden=false;
   });
-  $('person-search').addEventListener('keydown',event=>{if(event.key==='Escape')$('search-results').hidden=true;if(event.key==='Enter'){const b=$('search-results').querySelector('button');if(b){event.preventDefault();b.click();}}});
+  $('person-search').addEventListener('keydown',event=>{if(event.key==='Escape')$('search-results').hidden=true;if(event.key==='Enter'&&!$('search-results').hidden){const b=$('search-results').querySelector('button');if(b){event.preventDefault();b.click();}}});
   document.addEventListener('click',event=>{if(!event.target.closest('.search-box'))$('search-results').hidden=true;});
   $('about-button').addEventListener('click',()=>{
-    const box=$('about-content');box.replaceChildren();box.className='dialog-content';
+    const box=$('about-content');box.replaceChildren();box.className='publication-info';
     box.append(element('p','',`Общедоступная копия tree-01. Исходная сборка: ${D.meta.build_id}.`));
     box.append(element('p','','Имена и известные даты доступны на всех карточках. Рабочий семейный вид ревизии 399 содержит 70 карточек и 98 линий. Доступны 95 исходных записей и 107 строк, с сохранением оценок источников.'));
     box.append(element('p','','Для исправления укажите ID человека, линии, утверждения или источника и его основание. Следующая публикация готовится из нового завершённого снимка по README репозитория.'));
@@ -693,27 +794,34 @@
     $('about-dialog').showModal();
   });
   $('close-about').addEventListener('click',()=>$('about-dialog').close());
-  $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0004';$('page-title').textContent='Куликовы · карта связей';
+  $('case-label').textContent=D.meta.tree_id+' / ревизия 399 · EXT-0004';$('page-title').textContent='Куликовы';
   const date=new Intl.DateTimeFormat('ru-RU',{timeZone:D.meta.timezone,dateStyle:'medium',timeStyle:'short'}).format(new Date(D.meta.research_updated_at||D.meta.built_at));
   $('built-date').textContent='Данные от '+date+' · '+D.meta.timezone;$('built-date').title=D.meta.research_updated_at||D.meta.built_at;
-  $('package-label').textContent=D.meta.public_export.named_people+' исходных записей';
+
   $('identity-label').textContent='Версии тождества — в карточках';$('identity-toggle').disabled=true;
   $('questions-button').textContent='Открытые вопросы · '+openQuestions.length;$('sources-button').textContent='Источники · '+D.artifacts.length;
   $('compare-button').textContent=D.comparison?.title||'Сверка со схемой';$('compare-button').disabled=!D.comparison?.artifact_id;
   $('confirmed-count').textContent='('+D.relationships.filter(r=>/corroborated/.test(r.status)).length+')';
   $('footer-stats').textContent=`70 карточек · 98 связей · ${D.people.length} исходных записей / ${D.relationships.length} строк`;
-  let previousViewport=null;
   new ResizeObserver(()=>{
     const rect=$('graph-viewport').getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
+    if(!rect.width||!rect.height || (previousViewport?.width===rect.width && previousViewport.height===rect.height))return;
     if(state.mode==='compare')focusComparisonPage();
-    else if(state.selectedPerson&&state.nodes.has(state.selectedPerson)){if(state.allowed)fitAll();else centerPerson(state.selectedPerson);}
+    else if(state.selectedPerson&&state.nodes.has(state.selectedPerson)){if(state.allowed)fitAll();else {
+      const n=state.nodes.get(state.selectedPerson);
+      const x=(n.x+n.w/2)*state.scale+state.x,y=(n.y+n.h/2)*state.scale+state.y;
+      if(x<n.w*state.scale/2 || x>rect.width-n.w*state.scale/2 || y<n.h*state.scale/2 || y>rect.height-n.h*state.scale/2){
+        state.x+=rect.width/2-x;state.y+=rect.height/2-y;applyTransform();
+      }
+    }}
     else if(state.selectedRelation){const r=displayRelation(state.selectedRelation);if(r&&state.nodes.has(r.person_a_id)&&state.nodes.has(r.person_b_id))fitBox(boundingNodes([r.person_a_id,r.person_b_id],80));}
+    else if(previousViewport && state.scale<.45)fitAll();
     else if(previousViewport){state.x+=(rect.width-previousViewport.width)/2;state.y+=(rect.height-previousViewport.height)/2;applyTransform();}
     previousViewport={width:rect.width,height:rect.height};
     if(state.source)fitImage();
   }).observe($('graph-viewport'));
-  intro();renderGraph();requestAnimationFrame(startFamilyView);
+  $('confirmed-count').parentElement.hidden=!D.relationships.some(r=>/corroborated/.test(r.status));
+  renderGraph();requestAnimationFrame(startFamilyView);
   if(location.hash==='#ext-0004') latestResearch();
   // Only a read-only diagnostic for local QA; no mutation or network API is exposed.
   Object.defineProperty(window,'viewerDiagnostics',{value:Object.freeze({snapshot:()=>({mode:state.mode,people:[...state.nodes.keys()],relationships:state.edges.map(r=>r.relationship_id),identities:D.identities.map(e=>e.claim_id),groups:state.groups.map(g=>({id:g.id,members:[...g.members]})),selectedPerson:state.selectedPerson,selectedRelation:state.selectedRelation,selectedIdentity:state.selectedIdentity,source:state.source,scale:state.scale,translation:[state.x,state.y],imageScale:state.imageScale})}),writable:false});
