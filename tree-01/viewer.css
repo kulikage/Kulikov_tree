@@ -154,14 +154,15 @@
 .overview .large-label text.overview-name {display:block}
 @media(max-width:900px){
   #family-layout-control {margin:0}
-  .toolbar select.more-groups {width:94px}
+  .toolbar select.more-groups {width:112px}
   .legend {scrollbar-width:none}
 }
 @media(max-width:480px){
   .group-strip {gap:4px}
   .group-strip button,.group-strip select.more-groups {padding:6px}
-  .toolbar select.more-groups {width:89px}
+  .toolbar select.more-groups {width:100px}
   .app-nav nav {scrollbar-width:none}
   .legend .sample {width:17px}
-  .legend {gap:9px}
+  .legend {display:grid;grid-template-columns:repeat(2,max-content);gap:4px 18px;justify-content:space-around}
+  .legend button {margin:0;text-align:left}
 }
