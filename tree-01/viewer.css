@@ -232,3 +232,13 @@
 .album-grid .album-frame:has(img.wide) {position:relative}
 .album-grid .album-frame img.wide {object-fit:cover;object-position:left center;height:63%}
 .album-grid .album-frame:has(img.wide)::after {content:"Открыть всю строку ↗";position:absolute;bottom:7px;font-size:12px;color:#31594e}
+
+.studio-note {background:#f5f0e6;border-left:3px solid #a3793b;padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0 22px}
+.studio-note small {font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#73542a}
+.studio-note h3 {font:500 21px/1.22 Georgia,serif;color:#173f36;margin:9px 0}
+.studio-note p {font-size:14px;line-height:1.52;margin:9px 0}
+.studio-links {display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.studio-links button {padding:6px 10px;font-size:13px}
+#album-links .flip-photo {background:#20584d;color:white;border-color:#20584d}
+#album-links .flip-photo:hover {background:#164137}
+.album-tile[data-kind="Оборот"] .album-frame {background:#eee9dd}

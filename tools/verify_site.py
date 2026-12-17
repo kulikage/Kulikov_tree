@@ -57,7 +57,7 @@ def verify(root,snapshot=None,policy=None):
                     # Repository README is copied alongside the generated site.
                     if local.name!='README.md':assert local.exists(),(rel,url)
                     links+=1
-        elif p.suffix.lower() in {'.png','.jpg','.jpeg'}:
+        elif p.suffix.lower() in {'.png','.jpg','.jpeg','.webp'}:
             from PIL import Image
             with Image.open(p) as im:
                 assert not im.getexif()

@@ -8,16 +8,16 @@
   "source_built_at": "2026-12-02T22:45:40+00:00",
   "source_html_sha256": "77c462abc8ef9713b5905b43daecb333c72571c9e24a6a2c7e7c107082d12d34",
   "counts": {
-    "people": 95,
-    "relationships": 107,
+    "people": 97,
+    "relationships": 111,
     "identities": 24,
-    "claims": 313,
-    "artifacts": 110,
+    "claims": 322,
+    "artifacts": 119,
     "hypotheses": 96,
     "open_questions": 27
   },
   "privacy": {
-    "named_people": 95,
+    "named_people": 97,
     "anonymised_people": 0
   },
   "excluded": [
@@ -27,7 +27,7 @@
     "Рабочие журналы, контрольные точки, локальные пути и служебные данные",
     "Все материалы второго дерева"
   ],
-  "genealogy_changed": false,
+  "genealogy_changed": true,
   "identity_merges": false,
   "media": {
     "tree-01/assets/ffd173d19a4c1646845d.png": {
@@ -439,21 +439,63 @@
       "source_sha256": "21a0f56e26e4131d576c4d0ac854b4d564948819e90c23284f2430768119ac5c",
       "artifact_id": "A-0027",
       "locator": "ЦАМО · ф. 1187, оп. 2, д. 13 · F-0006, PDF 5"
+    },
+    "tree-01/assets/a5b19e724e306692e023.webp": {
+      "sha256": "a5b19e724e306692e0231759c4b33915b3697bbf6b3e992cba226ed30898cfb4",
+      "source_sha256": "a5b19e724e306692e0231759c4b33915b3697bbf6b3e992cba226ed30898cfb4",
+      "bytes": 90710,
+      "artifact_id": "A-0111",
+      "locator": "Ростов-на-Дону · ателье Г. А. Шифрина-старшего"
+    },
+    "tree-01/assets/34aa7b298f51edcde984.webp": {
+      "sha256": "34aa7b298f51edcde984bcbfaff8493a08420e2985c19625d6cf144b6003e7a4",
+      "source_sha256": "34aa7b298f51edcde984bcbfaff8493a08420e2985c19625d6cf144b6003e7a4",
+      "bytes": 164204,
+      "artifact_id": "A-0111",
+      "locator": "Большая Садовая · телефон 17-14"
+    },
+    "tree-01/assets/74d42adab09781105620.webp": {
+      "sha256": "74d42adab09781105620444708f79a6b43ad18819b768fb39c22c3c037be1a18",
+      "source_sha256": "74d42adab09781105620444708f79a6b43ad18819b768fb39c22c3c037be1a18",
+      "bytes": 26202,
+      "artifact_id": "A-0112",
+      "locator": "Семейный архив · портрет в форме"
+    },
+    "tree-01/assets/931d6175f600d927b412.webp": {
+      "sha256": "931d6175f600d927b4128f8fe4f3556c308ad0b76fc7ee984a3468be4ccc9deb",
+      "source_sha256": "931d6175f600d927b4128f8fe4f3556c308ad0b76fc7ee984a3468be4ccc9deb",
+      "bytes": 32112,
+      "artifact_id": "A-0113",
+      "locator": "Семейный архив · портрет"
+    },
+    "tree-01/assets/e96603946a17eb353f0d.jpg": {
+      "sha256": "e96603946a17eb353f0d338e03f91957604d1cda6b60b13ad09fda426a6e6282",
+      "source_sha256": "e96603946a17eb353f0d338e03f91957604d1cda6b60b13ad09fda426a6e6282",
+      "bytes": 162568,
+      "artifact_id": "A-0114",
+      "locator": "Ростов, 1913 · столбец 617"
+    },
+    "tree-01/assets/7a0260d408ccd2b8fcce.jpg": {
+      "sha256": "7a0260d408ccd2b8fcce4a2259a7ebb3b9842f166d1b1d2813331e69be9bebdb",
+      "source_sha256": "7a0260d408ccd2b8fcce4a2259a7ebb3b9842f166d1b1d2813331e69be9bebdb",
+      "bytes": 175190,
+      "artifact_id": "A-0114",
+      "locator": "Ростов, 1913 · столбец 427"
     }
   },
   "source_export_sha256": "295731c219159844bd01e29e72f5a534d0894f380af3accf73efa3bccfb84d4a",
   "source_history_sha256": "8e5628c2c27bd33f4501d72eb703ee6f8761e7358ca993036fc9f593527df662",
   "presentation_source_sha256": "f53622cde7e64b8fafa626e9b5e9a9b9b56e78824f3decbf9adf78459ad3a446",
   "family_view": {
-    "cards": 70,
-    "distinct_relationships": 98,
-    "active_source_rows": 100,
-    "raw_people": 95,
-    "raw_relationship_rows": 107,
+    "cards": 72,
+    "distinct_relationships": 102,
+    "active_source_rows": 104,
+    "raw_people": 97,
+    "raw_relationship_rows": 111,
     "excluded_working_cards": 8
   },
   "working_identity_groups": 8,
-  "new_media_files": 32,
+  "new_media_files": 38,
   "layout": {
     "manual_anchor_count": 10,
     "editor_unit_scale": 1.6,
@@ -464,9 +506,19 @@
     ]
   },
   "gallery": {
-    "entries": 54,
-    "portraits": 2,
+    "entries": 60,
+    "portraits": 5,
     "source": "tree-01/album.js",
     "family_photos": 2
+  },
+  "family_supplement": {
+    "date": "2026-12-17",
+    "people": [
+      "P-0096",
+      "P-0097"
+    ],
+    "artifacts": "A-0111…A-0119",
+    "base": "EXT-0004",
+    "base_revision": 399
   }
 }
